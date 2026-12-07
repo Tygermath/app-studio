@@ -23,7 +23,8 @@ ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 
 def git(path, *args, timeout=60, raw=False):
     r = subprocess.run(["git", *args], cwd=path, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=timeout)
+                       encoding="utf-8", errors="replace", timeout=timeout,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.returncode, r.stdout if raw else (r.stdout + r.stderr).strip()
 
 
@@ -95,7 +96,10 @@ def info(app):
                     url = u.group(0)
                     break
     repo = is_repo(path)
-    remote = git(path, "remote", "get-url", "origin")[1] if repo else ""
+    remote = ""
+    if repo and (path / ".git" / "config").is_file():
+        m = re.search(r'\[remote "origin"\][^\[]*?url\s*=\s*(\S+)', (path / ".git" / "config").read_text(encoding="utf-8", errors="replace"))
+        remote = m.group(1) if m else ""
     return {"id": app_id, "folder": name, "title": title, "kind": kind, "path": str(path),
             "md": md.name if md else None, "url": url, "git": repo,
             "preview": (path / "index.html").is_file(),

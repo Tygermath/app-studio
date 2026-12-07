@@ -6,7 +6,7 @@
 - repo：`Tygermath/app-studio`（公開，GitHub Pages）
 - 結構：`server.py`（Python 標準函式庫，綁 `127.0.0.1:8792`）＋ `index.html`（單檔，無依賴）＋ `start.cmd`。標籤存在 `meta.json`（key 如 `vm/make-him`、`platform/way-finder`）。
 - 語言：只有中文。
-- 開機自動啟動：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\App 設計發展平台.lnk`，用 `pythonw.exe "…\server.py" --no-browser` 在背景執行（無視窗），2026-12-07 依使用者同意建立。改了 server.py 要重啟：結束 `pythonw` 的 server.py 程序後再執行該捷徑。server.py 關閉 `allow_reuse_address`，避免 Windows 上重複綁定同一個 port；已在執行時再啟動會直接打開瀏覽器後結束。GitHub Pages 版只顯示「前往本機平台」連結與啟動說明。
+- 開機自動啟動：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\App 設計發展平台.lnk`，用 `pythonw.exe "…\server.py" --no-browser` 在背景執行（無視窗），2026-12-07 依使用者同意建立。改了 server.py 要重啟：結束 `pythonw` 的 server.py 程序後再執行該捷徑。server.py 關閉 `allow_reuse_address`，避免 Windows 上重複綁定同一個 port；已在執行時再啟動會直接打開瀏覽器後結束。呼叫 git 時加 `CREATE_NO_WINDOW`（pythonw 下否則每個 git 指令都會閃黑色視窗）；remote 直接讀 `.git/config`，不跑 git。GitHub Pages 版只顯示「前往本機平台」連結與啟動說明。
 - 預覽：`View Maker/.claude/launch.json` 的 `app-studio`（port 8792）；或雙擊 `start.cmd`。
 
 ## 機制與限制
