@@ -36,6 +36,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;user-select:none}
 .chip.on{background:var(--accent-soft);border-color:#b7cdf5;color:#1d4fa8;font-weight:600}
 .git-state{font-size:12px}
+.last{font-size:12px;max-width:170px;line-height:1.35}
 .clean{color:var(--ok)}.dirty{color:var(--warn)}.none{color:var(--muted)}
 dialog{border:none;border-radius:14px;padding:0;width:min(860px,94vw);max-height:88vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(20,22,28,.45)}
@@ -83,7 +84,7 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
     <thead><tr><th>名稱</th><th>.md</th><th>連結</th><th>主題</th><th>年段</th><th>commit / push</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
-  <p class="muted">「在 Claude 開對話」使用 Claude Desktop 的 <code>claude://code/new?folder=…</code> 連結：會在該資料夾開一個新的 Code 草稿對話（不會自動送出）。此參數目前不在官方文件中，若失效請用「複製指令」在終端機以 <code>claude</code> 開啟。</p>
+  <p class="muted">「繼續上次對話」開啟該資料夾最近一個未封存的 Desktop 對話（讀自 Desktop 的本機紀錄，不在官方文件中）。「在 Claude 開新對話」使用 Claude Desktop 的 <code>claude://code/new?folder=…</code> 連結：會在該資料夾開一個新的 Code 草稿對話（不會自動送出）。此參數目前不在官方文件中，若失效請用「複製指令」在終端機以 <code>claude</code> 開啟。</p>
 </main>
 
 <dialog id="mdDlg">
@@ -160,7 +161,7 @@ function render(){
     html+=`<tr>
       <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small><div>${links}</div></td>
       <td>${a.md?`<div class="stack"><button data-act="md" data-id="${esc(a.id)}">檢視 ${esc(a.md)}</button><a class="btn" href="${esc(vscodeLink(a.path+"\\"+a.md))}">VS Code</a></div>`:`<span class="muted">沒有 .md</span>`}</td>
-      <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開對話</a><button data-act="cmd" data-id="${esc(a.id)}">複製指令</button></div></td>
+      <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開新對話</a>${a.last?`<a class="btn" href="claude://claude.ai/epitaxy/${encodeURIComponent(a.last.id)}" title="${esc(a.last.title)}">繼續上次對話</a><small class="muted last">${esc(a.last.title)}<br>${new Date(a.last.at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small>`:""}<button data-act="cmd" data-id="${esc(a.id)}">複製指令</button></div></td>
       <td>${chips(a,"topics",TOPICS)}</td>
       <td>${chips(a,"levels",LEVELS)}</td>
       <td>${a.git?`<div class="stack"><button data-act="git" data-id="${esc(a.id)}">commit / push…</button><span class="git-state none" data-state="${esc(a.id)}"></span><label class="muted"><input type="checkbox" class="pick" data-id="${esc(a.id)}"${picked.has(a.id)?" checked":""}> 加入批次</label></div>`:`<span class="muted">不是 git repo</span>`}</td>

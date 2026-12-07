@@ -44,6 +44,23 @@ def load_meta():
     return {}
 
 
+def last_sessions():
+    latest = {}
+    base = Path.home() / "AppData" / "Roaming" / "Claude" / "claude-code-sessions"
+    for f in base.glob("*/*/local_*.json"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        cwd, at = d.get("cwd"), d.get("lastActivityAt") or 0
+        if not cwd or d.get("isArchived"):
+            continue
+        key = str(Path(cwd)).lower()
+        if key not in latest or at > latest[key]["at"]:
+            latest[key] = {"id": d.get("sessionId"), "title": d.get("title") or "", "at": at}
+    return latest
+
+
 def scan():
     apps = []
     for d in sorted(VIEW_MAKER.iterdir(), key=lambda p: p.name.lower()):
@@ -173,8 +190,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path.startswith("/preview/"):
             return self.preview(unquote(u.path[len("/preview/"):]), u.query)
         if u.path == "/api/apps":
-            meta = load_meta()
-            items = [dict(info(a), **meta.get(a[0], {})) for a in scan()]
+            meta, last = load_meta(), last_sessions()
+            items = [dict(info(a), last=last.get(str(a[2]).lower()), **meta.get(a[0], {})) for a in scan()]
             return self.send(200, {"apps": items})
         app = find(q.get("id", ""))
         if u.path in ("/api/md", "/api/status") and not app:

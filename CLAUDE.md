@@ -10,15 +10,17 @@
 
 ## 機制與限制
 - app 清單：掃描 `View Maker` 底下有 `.git` 或 `CLAUDE.md` 的子資料夾，加上 `server.py` 裡 `PLATFORMS` 的三個平台路徑。.md 依序找 `CLAUDE.md`、`README.md`、`SPEC.md`。
-- 「在 Claude 開對話」：`claude://code/new?folder=<路徑>`，由 Claude Desktop 處理，開新的 Code 草稿（不自動送出）。這個 `folder` 參數不在官方文件（文件只列 SSH 的 `ssh_host`／`ssh_folder`），是從 Desktop 程式中找到的，Desktop 更新後可能失效；備案是「複製指令」（`cd "<路徑>"; claude`，Claude Code CLI 已於 2026-12-07 用官方原生安裝程式裝在 `%USERPROFILE%\.local\bin\claude.exe` 並加入使用者 PATH，第一次執行需登入）。官方的 `claude-cli://open?cwd=` 會開終端機版，且要先在 CLI 送出過一次訊息才會註冊。
+- 「在 Claude 開對話」：`claude://code/new?folder=<路徑>`，由 Claude Desktop 處理，開新的 Code 草稿（不自動送出）。這個 `folder` 參數不在官方文件（文件只列 SSH 的 `ssh_host`／`ssh_folder`），是從 Desktop 程式中找到的，2026-12-07 使用者確認可用（新草稿會自動選好資料夾），Desktop 更新後可能失效；備案是「複製指令」（`cd "<路徑>"; claude`，Claude Code CLI 已於 2026-12-07 用官方原生安裝程式裝在 `%USERPROFILE%\.local\bin\claude.exe` 並加入使用者 PATH，第一次執行需登入）。官方的 `claude-cli://open?cwd=` 會開終端機版，且要先在 CLI 送出過一次訊息才會註冊。
+- 「繼續上次對話」：server.py 讀 `%APPDATA%\Claude\claude-code-sessions\*\*\local_*.json`（Desktop 的本機紀錄，非官方格式），依 `cwd`（不分大小寫）取 `lastActivityAt` 最新、`isArchived` 為 false 的對話，按鈕連到 `claude://claude.ai/epitaxy/<sessionId>`。只看工作目錄，所以在 Archimedes 資料夾開的、做別的事的對話也會算成 Archimedes 的。該資料夾沒有未封存的 Desktop 對話就不顯示按鈕。Desktop 改格式時可能失效。
 - 測試網站：`/preview/<id>/`（例 `/preview/vm/make-him/`）由 server.py 直接提供該資料夾的檔案（有 `index.html` 才顯示），改完重新整理即可看到，不必 push。擋掉 `..` 與 `.git`。所有預覽共用 127.0.0.1:8792 這個 origin，localStorage 也共用。Fluency Builder、Way Finder 根目錄沒有 index.html，所以沒有測試網站。
 - 列表載入時取得每個 repo 的狀態（未 commit 檔案數、未 push commit 數），可用「有改動」篩選；勾「加入批次」後按「批次 commit / push」，每個 app 的所有變更用同一則訊息 commit 再 push，依序執行並顯示各自的結果。
 - commit/push：網頁不能直接跑 git，由本機 `server.py` 代跑。只 commit 勾選的檔案（`git add -A -- 檔案` 後 `git commit -- 檔案`），push 沿用該 repo 的 git 認證。安全：只綁 127.0.0.1、檢查 Host／Origin、POST 必須是 JSON，避免其他網站觸發。
 - Fluency Builder、Way Finder 資料夾不是 git repo，commit 欄顯示「不是 git repo」。
 
 ## 維護
+- 每完成一件事，把新慣例、決定與待辦寫進本檔，刪掉已完成的待辦。
 - 在本資料夾 commit/push（`main`），GitHub Pages 會自動更新。
 - 改完先在瀏覽器實際打開確認，再推送。
 
 ## 待辦
-- 確認 `claude://code/new?folder=` 在使用者的 Claude Desktop 確實開在指定資料夾。
+- （目前沒有）
