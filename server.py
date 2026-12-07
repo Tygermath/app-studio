@@ -1,11 +1,12 @@
 import json
+import mimetypes
 import re
 import subprocess
 import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 PORT = 8792
 HERE = Path(__file__).resolve().parent
@@ -80,6 +81,7 @@ def info(app):
     remote = git(path, "remote", "get-url", "origin")[1] if repo else ""
     return {"id": app_id, "folder": name, "title": title, "kind": kind, "path": str(path),
             "md": md.name if md else None, "url": url, "git": repo,
+            "preview": (path / "index.html").is_file(),
             "remote": remote if remote.startswith("http") else ""}
 
 
@@ -168,6 +170,8 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path in ("/", "/index.html"):
             return self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path.startswith("/preview/"):
+            return self.preview(unquote(u.path[len("/preview/"):]), u.query)
         if u.path == "/api/apps":
             meta = load_meta()
             items = [dict(info(a), **meta.get(a[0], {})) for a in scan()]
@@ -186,6 +190,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"error": "不是 git repo"})
             return self.send(200, status(app[2]))
         self.send(404, {"error": "not found"})
+
+    def preview(self, rest, query):
+        kind, _, rest = rest.partition("/")
+        name, slash, sub = rest.partition("/")
+        app = find(f"{kind}/{name}")
+        if not app or not (app[2] / "index.html").is_file():
+            return self.send(404, {"error": "這個 app 沒有 index.html"})
+        if not slash:
+            self.send_response(301)
+            self.send_header("Location", f"/preview/{quote(kind)}/{quote(name)}/" + (f"?{query}" if query else ""))
+            self.end_headers()
+            return
+        root = app[2].resolve()
+        target = (root / sub).resolve()
+        if target.is_dir():
+            target = target / "index.html"
+        if root not in target.parents or ".git" in target.relative_to(root).parts or not target.is_file():
+            return self.send(404, b"not found", "text/plain; charset=utf-8")
+        ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+            ctype += "; charset=utf-8"
+        self.send(200, target.read_bytes(), ctype)
 
     def do_POST(self):
         if not self.safe() or "application/json" not in (self.headers.get("Content-Type") or ""):

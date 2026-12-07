@@ -1,6 +1,6 @@
 # App 設計發展平台（app-studio）
 
-View Maker 小模組 app 與三大平台（Fluency Builder、Math Meditation、Way Finder）的資料庫：檢視各 app 的 `CLAUDE.md`、在 Claude Desktop 該資料夾開新對話、標記主題與年段、勾選檔案 commit 並 push 到 GitHub。
+View Maker 小模組 app 與三大平台（Fluency Builder、Math Meditation、Way Finder）的資料庫：檢視各 app 的 `CLAUDE.md`、在 Claude Desktop 該資料夾開新對話、標記主題與年段、在本機測試網站試用各 app，累積修改後再單一或批次 commit 並 push 到 GitHub。
 
 **線上版:** <https://tygermath.github.io/app-studio/>（只有說明，資料需要本機伺服器）
 

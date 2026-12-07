@@ -61,7 +61,7 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
 <body>
 <header>
   <h1>App 設計發展平台</h1>
-  <p>View Maker 小模組 app 與三大平台的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、commit 並 push。</p>
+  <p>View Maker 小模組 app 與三大平台的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
 </header>
 <div id="offline" class="notice" hidden>
   這個頁面需要本機伺服器才能讀取資料夾、保存標籤與執行 git。請在 PowerShell 執行：<br>
@@ -73,7 +73,9 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
   <select id="fKind"><option value="">全部類別</option><option value="module">小模組</option><option value="platform">平台</option></select>
   <select id="fTopic"><option value="">全部主題</option></select>
   <select id="fLevel"><option value="">全部年段</option></select>
+  <select id="fState"><option value="">全部狀態</option><option value="dirty">有改動（未 commit 或未 push）</option></select>
   <button id="reload">重新整理</button>
+  <button id="batchBtn" class="primary" disabled>批次 commit / push（0）</button>
   <span class="count" id="count"></span>
 </div>
 <main>
@@ -106,6 +108,16 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
     <pre class="log" id="gitLog" hidden></pre>
   </div>
 </dialog>
+<dialog id="batchDlg">
+  <div class="dlg-head"><h2>批次 commit / push</h2><button onclick="batchDlg.close()">關閉</button></div>
+  <div class="dlg-body">
+    <p class="muted">每個勾選的 app 會把「所有」未 commit 的變更用同一則訊息 commit，然後 push。只想 commit 部分檔案，請改用該 app 自己的「commit / push…」。</p>
+    <ul id="batchList"></ul>
+    <textarea id="batchMsg" placeholder="commit 訊息（各 app 共用）"></textarea>
+    <div class="row"><button id="batchRun" class="primary">commit 並 push 全部</button></div>
+    <pre class="log" id="batchLog" hidden></pre>
+  </div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -121,11 +133,13 @@ async function api(path,body){
 }
 TOPICS.forEach(t=>$("fTopic").add(new Option(t,t)));
 LEVELS.forEach(t=>$("fLevel").add(new Option(t,t)));
-["q","fKind","fTopic","fLevel"].forEach(id=>$(id).addEventListener("input",render));
+["q","fKind","fTopic","fLevel","fState"].forEach(id=>$(id).addEventListener("input",render));
 $("reload").onclick=load;
 
 async function load(){
-  try{apps=(await api("/api/apps")).apps;$("offline").hidden=true;render();}
+  try{apps=(await api("/api/apps")).apps;$("offline").hidden=true;
+    await Promise.all(apps.filter(a=>a.git).map(async a=>{try{a.st=await api("/api/status?id="+encodeURIComponent(a.id));}catch(e){}}));
+    render();}
   catch(e){$("offline").hidden=false;$("rows").innerHTML="";$("count").textContent="";}
 }
 const claudeLink=a=>"claude://code/new?folder="+encodeURIComponent(a.path);
@@ -136,32 +150,61 @@ function chips(a,field,list){
   return `<div class="chips">${list.map(t=>`<span class="chip${on.includes(t)?" on":""}" data-id="${esc(a.id)}" data-field="${field}" data-v="${esc(t)}">${esc(t)}</span>`).join("")}</div>`;
 }
 function render(){
-  const q=$("q").value.trim().toLowerCase(),k=$("fKind").value,t=$("fTopic").value,l=$("fLevel").value;
-  const list=apps.filter(a=>(!q||(a.title+a.folder).toLowerCase().includes(q))&&(!k||a.kind===k)&&(!t||(a.topics||[]).includes(t))&&(!l||(a.levels||[]).includes(l)));
+  const q=$("q").value.trim().toLowerCase(),k=$("fKind").value,t=$("fTopic").value,l=$("fLevel").value,st=$("fState").value;
+  const list=apps.filter(a=>(!q||(a.title+a.folder).toLowerCase().includes(q))&&(!k||a.kind===k)&&(!t||(a.topics||[]).includes(t))&&(!l||(a.levels||[]).includes(l))&&(!st||isDirty(a)));
   $("count").textContent=`${list.length} / ${apps.length} 個`;
   let html="",last="";
   for(const a of list){
     if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="6">${a.kind==="module"?"小模組（View Maker）":"三大平台"}</td></tr>`;}
-    const links=[a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">線上版</a>`:"",a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:""].join("");
+    const links=[a.preview?`<a href="/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/" target="_blank" rel="noopener">測試網站</a>`:"",a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">線上版</a>`:"",a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:""].join("");
     html+=`<tr>
       <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small><div>${links}</div></td>
       <td>${a.md?`<div class="stack"><button data-act="md" data-id="${esc(a.id)}">檢視 ${esc(a.md)}</button><a class="btn" href="${esc(vscodeLink(a.path+"\\"+a.md))}">VS Code</a></div>`:`<span class="muted">沒有 .md</span>`}</td>
       <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開對話</a><button data-act="cmd" data-id="${esc(a.id)}">複製指令</button></div></td>
       <td>${chips(a,"topics",TOPICS)}</td>
       <td>${chips(a,"levels",LEVELS)}</td>
-      <td>${a.git?`<div class="stack"><button data-act="git" data-id="${esc(a.id)}">commit / push…</button><span class="git-state none" data-state="${esc(a.id)}"></span></div>`:`<span class="muted">不是 git repo</span>`}</td>
+      <td>${a.git?`<div class="stack"><button data-act="git" data-id="${esc(a.id)}">commit / push…</button><span class="git-state none" data-state="${esc(a.id)}"></span><label class="muted"><input type="checkbox" class="pick" data-id="${esc(a.id)}"${picked.has(a.id)?" checked":""}> 加入批次</label></div>`:`<span class="muted">不是 git repo</span>`}</td>
     </tr>`;
   }
   $("rows").innerHTML=html;
-  list.filter(a=>a.git).forEach(refreshState);
+  list.filter(a=>a.git).forEach(showState);
+  updateBatch();
 }
+const isDirty=a=>!!(a.st&&(a.st.files.length||a.st.ahead));
 async function refreshState(a){
-  const el=document.querySelector(`[data-state="${CSS.escape(a.id)}"]`);if(!el)return;
-  try{const s=await api("/api/status?id="+encodeURIComponent(a.id));
-    const n=s.files.length;el.className="git-state "+(n||s.ahead?"dirty":"clean");
-    el.textContent=n?`${n} 個檔案有變更${s.ahead?`，${s.ahead} 個 commit 未 push`:""}`:(s.ahead?`${s.ahead} 個 commit 未 push`:"已同步");
-  }catch(e){el.textContent="";}
+  try{a.st=await api("/api/status?id="+encodeURIComponent(a.id));}catch(e){}
+  showState(a);
 }
+function showState(a){
+  const el=document.querySelector(`[data-state="${CSS.escape(a.id)}"]`),s=a.st;if(!el)return;
+  if(!s){el.textContent="";return;}
+  const n=s.files.length;el.className="git-state "+(n||s.ahead?"dirty":"clean");
+  el.textContent=n?`${n} 個檔案有變更${s.ahead?`，${s.ahead} 個 commit 未 push`:""}`:(s.ahead?`${s.ahead} 個 commit 未 push`:"已同步");
+}
+const picked=new Set();
+function updateBatch(){const n=picked.size;$("batchBtn").textContent=`批次 commit / push（${n}）`;$("batchBtn").disabled=!n;}
+$("rows").addEventListener("change",e=>{const c=e.target.closest(".pick");if(!c)return;c.checked?picked.add(c.dataset.id):picked.delete(c.dataset.id);updateBatch();});
+$("batchBtn").onclick=()=>{
+  const list=apps.filter(a=>picked.has(a.id));
+  $("batchList").innerHTML=list.map(a=>`<li>${esc(a.title)}　<span class="muted">${a.st?`${a.st.files.length} 個檔案有變更，${a.st.ahead} 個 commit 未 push`:""}</span></li>`).join("");
+  $("batchLog").hidden=true;$("batchRun").disabled=false;$("batchDlg").showModal();
+};
+$("batchRun").onclick=async()=>{
+  const list=apps.filter(a=>picked.has(a.id)),msg=$("batchMsg").value;
+  if(list.some(a=>a.st&&a.st.files.length)&&!msg.trim()){toast("請輸入 commit 訊息");$("batchMsg").focus();return;}
+  if(!confirm(`確定要把 ${list.length} 個 app 的所有變更 commit 並 push 到 GitHub？`))return;
+  $("batchRun").disabled=true;$("batchLog").hidden=false;let log="";
+  for(const a of list){
+    $("batchLog").textContent=log+`▶ ${a.title} 執行中…`;
+    try{const s=await api("/api/status?id="+encodeURIComponent(a.id));
+      if(!s.files.length&&!s.ahead){log+=`— ${a.title}：沒有改動，略過\n\n`;continue;}
+      const r=await api("/api/commit",{id:a.id,message:msg,paths:s.files.map(f=>f.path),push:true});
+      log+=`${r.ok?"✔":"✘"} ${a.title}\n${r.log}\n\n`;a.st=r.status;if(r.ok)picked.delete(a.id);
+    }catch(e){log+=`✘ ${a.title}：${e.message}\n\n`;}
+    $("batchLog").textContent=log;
+  }
+  $("batchLog").textContent=log+"全部處理完畢";render();
+};
 $("rows").addEventListener("click",async e=>{
   const c=e.target.closest(".chip");
   if(c){
