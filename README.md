@@ -12,4 +12,4 @@ View Maker 小模組 app 與三大平台（Fluency Builder、Math Meditation、W
 python "C:\Claude\View Maker\app-studio\server.py"
 ```
 
-瀏覽器會打開 <http://127.0.0.1:8792/>。只需要 Python 3 標準函式庫與 git。
+瀏覽器會打開 <http://127.0.0.1:8792/>。這台電腦已設定登入 Windows 時自動在背景啟動，平常直接打開 <http://127.0.0.1:8792/> 即可。只需要 Python 3 標準函式庫與 git。

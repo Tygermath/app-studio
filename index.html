@@ -65,9 +65,10 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
   <p>View Maker 小模組 app 與三大平台的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
 </header>
 <div id="offline" class="notice" hidden>
-  這個頁面需要本機伺服器才能讀取資料夾、保存標籤與執行 git。請在 PowerShell 執行：<br>
-  <code>python "C:\Claude\View Maker\app-studio\server.py"</code><br>
-  或雙擊 <code>app-studio\start.cmd</code>，然後打開 <code>http://127.0.0.1:8792/</code>。
+  <a class="btn" href="http://127.0.0.1:8792/">前往本機平台 →</a><br><br>
+  平台資料由本機伺服器提供（讀取資料夾、保存標籤、執行 git），已設定登入 Windows 時自動在背景啟動。<br>
+  如果本機平台打不開，雙擊 <code>C:\Claude\View Maker\app-studio\start.cmd</code>，或在 PowerShell 執行
+  <code>python "C:\Claude\View Maker\app-studio\server.py"</code>。
 </div>
 <div class="bar" id="bar">
   <input id="q" type="search" placeholder="搜尋名稱或資料夾">
