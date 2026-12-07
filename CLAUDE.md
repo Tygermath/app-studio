@@ -1,0 +1,22 @@
+# App 設計發展平台（app-studio）
+
+列出 `C:\Claude\View Maker` 所有小模組 app 與三大平台的資料庫：名稱、.md 檢視、在 Claude 開對話、主題與年段標籤、commit/push。給老師自己管理 app 用，不是課堂 app。
+
+- 線上：<https://tygermath.github.io/app-studio/>（靜態頁只顯示「請啟動本機伺服器」）
+- repo：`Tygermath/app-studio`（公開，GitHub Pages）
+- 結構：`server.py`（Python 標準函式庫，綁 `127.0.0.1:8792`）＋ `index.html`（單檔，無依賴）＋ `start.cmd`。標籤存在 `meta.json`（key 如 `vm/make-him`、`platform/way-finder`）。
+- 語言：只有中文。
+- 預覽：`View Maker/.claude/launch.json` 的 `app-studio`（port 8792）；或雙擊 `start.cmd`。
+
+## 機制與限制
+- app 清單：掃描 `View Maker` 底下有 `.git` 或 `CLAUDE.md` 的子資料夾，加上 `server.py` 裡 `PLATFORMS` 的三個平台路徑。.md 依序找 `CLAUDE.md`、`README.md`、`SPEC.md`。
+- 「在 Claude 開對話」：`claude://code/new?folder=<路徑>`，由 Claude Desktop 處理，開新的 Code 草稿（不自動送出）。這個 `folder` 參數不在官方文件（文件只列 SSH 的 `ssh_host`／`ssh_folder`），是從 Desktop 程式中找到的，Desktop 更新後可能失效；備案是「複製指令」（`cd "<路徑>"; claude`，需另裝 Claude Code CLI，本機目前沒有）。官方的 `claude-cli://open?cwd=` 會開終端機版，且要先在 CLI 送出過一次訊息才會註冊。
+- commit/push：網頁不能直接跑 git，由本機 `server.py` 代跑。只 commit 勾選的檔案（`git add -A -- 檔案` 後 `git commit -- 檔案`），push 沿用該 repo 的 git 認證。安全：只綁 127.0.0.1、檢查 Host／Origin、POST 必須是 JSON，避免其他網站觸發。
+- Fluency Builder、Way Finder 資料夾不是 git repo，commit 欄顯示「不是 git repo」。
+
+## 維護
+- 在本資料夾 commit/push（`main`），GitHub Pages 會自動更新。
+- 改完先在瀏覽器實際打開確認，再推送。
+
+## 待辦
+- 確認 `claude://code/new?folder=` 在使用者的 Claude Desktop 確實開在指定資料夾。

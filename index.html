@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App 設計發展平台</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#22252b;--muted:#6b7079;--line:#e3e1da;--accent:#2f6fdb;--accent-soft:#e8f0fd;--ok:#1f8a4c;--warn:#b25b00;--bad:#c2372f}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{padding:22px 28px 10px}
+h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 28px}
+.bar input,.bar select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.bar input{min-width:220px}
+.count{color:var(--muted);margin-left:auto}
+.notice{margin:10px 28px;padding:14px 16px;border-radius:10px;background:#fff6e6;border:1px solid #f0d49a;line-height:1.6}
+.notice code{background:#fff;padding:1px 6px;border-radius:4px}
+main{padding:6px 28px 40px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:#faf9f6;font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr.group td{background:#f1efe8;font-weight:700;font-size:13px;color:var(--muted)}
+.name b{display:block}
+.name small{color:var(--muted)}
+.name a{color:var(--accent);font-size:12px;text-decoration:none;margin-right:8px}
+button,.btn{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{color:#fff;filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.stack{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:5px;max-width:270px}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;user-select:none}
+.chip.on{background:var(--accent-soft);border-color:#b7cdf5;color:#1d4fa8;font-weight:600}
+.git-state{font-size:12px}
+.clean{color:var(--ok)}.dirty{color:var(--warn)}.none{color:var(--muted)}
+dialog{border:none;border-radius:14px;padding:0;width:min(860px,94vw);max-height:88vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,22,28,.45)}
+.dlg-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.dlg-head h2{font-size:17px;margin:0;flex:1}
+.dlg-body{padding:16px 20px;overflow:auto;max-height:calc(88vh - 60px)}
+.md h1{font-size:21px}.md h2{font-size:18px;border-bottom:1px solid var(--line);padding-bottom:4px}.md h3{font-size:16px}
+.md code{background:#f2f1ec;padding:1px 5px;border-radius:4px;font-size:13px}
+.md pre{background:#f2f1ec;padding:10px;border-radius:8px;overflow:auto}
+.md table{border-radius:6px}.md td,.md th{padding:6px 8px}
+.files{list-style:none;padding:0;margin:8px 0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.files li{padding:5px 10px;border-bottom:1px solid var(--line);font-family:Consolas,monospace;font-size:13px}
+.files li:last-child{border-bottom:none}
+.files .code{display:inline-block;width:26px;color:var(--warn);font-weight:700}
+textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;min-height:60px}
+pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.muted{color:var(--muted);font-size:13px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#22252b;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>App 設計發展平台</h1>
+  <p>View Maker 小模組 app 與三大平台的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、commit 並 push。</p>
+</header>
+<div id="offline" class="notice" hidden>
+  這個頁面需要本機伺服器才能讀取資料夾、保存標籤與執行 git。請在 PowerShell 執行：<br>
+  <code>python "C:\Claude\View Maker\app-studio\server.py"</code><br>
+  或雙擊 <code>app-studio\start.cmd</code>，然後打開 <code>http://127.0.0.1:8792/</code>。
+</div>
+<div class="bar" id="bar">
+  <input id="q" type="search" placeholder="搜尋名稱或資料夾">
+  <select id="fKind"><option value="">全部類別</option><option value="module">小模組</option><option value="platform">平台</option></select>
+  <select id="fTopic"><option value="">全部主題</option></select>
+  <select id="fLevel"><option value="">全部年段</option></select>
+  <button id="reload">重新整理</button>
+  <span class="count" id="count"></span>
+</div>
+<main>
+  <table>
+    <thead><tr><th>名稱</th><th>.md</th><th>連結</th><th>主題</th><th>年段</th><th>commit / push</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="muted">「在 Claude 開對話」使用 Claude Desktop 的 <code>claude://code/new?folder=…</code> 連結：會在該資料夾開一個新的 Code 草稿對話（不會自動送出）。此參數目前不在官方文件中，若失效請用「複製指令」在終端機以 <code>claude</code> 開啟。</p>
+</main>
+
+<dialog id="mdDlg">
+  <div class="dlg-head"><h2 id="mdTitle"></h2><a class="btn" id="mdEdit" href="#">用 VS Code 開啟</a><button id="mdCopy">複製路徑</button><button onclick="mdDlg.close()">關閉</button></div>
+  <div class="dlg-body md" id="mdBody"></div>
+</dialog>
+
+<dialog id="gitDlg">
+  <div class="dlg-head"><h2 id="gitTitle"></h2><button onclick="gitDlg.close()">關閉</button></div>
+  <div class="dlg-body">
+    <div id="gitInfo" class="muted"></div>
+    <div id="gitFilesWrap">
+      <div class="row"><label><input type="checkbox" id="gitAll" checked> 全選</label><span class="muted">只會 commit 勾選的檔案</span></div>
+      <ul class="files" id="gitFiles"></ul>
+      <textarea id="gitMsg" placeholder="commit 訊息（例：feat: 新增…）"></textarea>
+    </div>
+    <div class="row">
+      <button id="btnCommit">只 commit</button>
+      <button id="btnCommitPush" class="primary">commit 並 push</button>
+      <button id="btnPush">只 push</button>
+    </div>
+    <pre class="log" id="gitLog" hidden></pre>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const TOPICS=["算術","代數","幾何","函數與微積分","機率與統計","線性代數"];
+const LEVELS=["小學","國中","高中","大學"];
+let apps=[],current=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),1800)}
+async function api(path,body){
+  const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+  const j=await r.json();if(!r.ok&&!("ok" in j))throw new Error(j.error||r.status);return j;
+}
+TOPICS.forEach(t=>$("fTopic").add(new Option(t,t)));
+LEVELS.forEach(t=>$("fLevel").add(new Option(t,t)));
+["q","fKind","fTopic","fLevel"].forEach(id=>$(id).addEventListener("input",render));
+$("reload").onclick=load;
+
+async function load(){
+  try{apps=(await api("/api/apps")).apps;$("offline").hidden=true;render();}
+  catch(e){$("offline").hidden=false;$("rows").innerHTML="";$("count").textContent="";}
+}
+const claudeLink=a=>"claude://code/new?folder="+encodeURIComponent(a.path);
+const vscodeLink=p=>"vscode://file/"+p.replace(/\\/g,"/");
+
+function chips(a,field,list){
+  const on=a[field]||[];
+  return `<div class="chips">${list.map(t=>`<span class="chip${on.includes(t)?" on":""}" data-id="${esc(a.id)}" data-field="${field}" data-v="${esc(t)}">${esc(t)}</span>`).join("")}</div>`;
+}
+function render(){
+  const q=$("q").value.trim().toLowerCase(),k=$("fKind").value,t=$("fTopic").value,l=$("fLevel").value;
+  const list=apps.filter(a=>(!q||(a.title+a.folder).toLowerCase().includes(q))&&(!k||a.kind===k)&&(!t||(a.topics||[]).includes(t))&&(!l||(a.levels||[]).includes(l)));
+  $("count").textContent=`${list.length} / ${apps.length} 個`;
+  let html="",last="";
+  for(const a of list){
+    if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="6">${a.kind==="module"?"小模組（View Maker）":"三大平台"}</td></tr>`;}
+    const links=[a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">線上版</a>`:"",a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:""].join("");
+    html+=`<tr>
+      <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small><div>${links}</div></td>
+      <td>${a.md?`<div class="stack"><button data-act="md" data-id="${esc(a.id)}">檢視 ${esc(a.md)}</button><a class="btn" href="${esc(vscodeLink(a.path+"\\"+a.md))}">VS Code</a></div>`:`<span class="muted">沒有 .md</span>`}</td>
+      <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開對話</a><button data-act="cmd" data-id="${esc(a.id)}">複製指令</button></div></td>
+      <td>${chips(a,"topics",TOPICS)}</td>
+      <td>${chips(a,"levels",LEVELS)}</td>
+      <td>${a.git?`<div class="stack"><button data-act="git" data-id="${esc(a.id)}">commit / push…</button><span class="git-state none" data-state="${esc(a.id)}"></span></div>`:`<span class="muted">不是 git repo</span>`}</td>
+    </tr>`;
+  }
+  $("rows").innerHTML=html;
+  list.filter(a=>a.git).forEach(refreshState);
+}
+async function refreshState(a){
+  const el=document.querySelector(`[data-state="${CSS.escape(a.id)}"]`);if(!el)return;
+  try{const s=await api("/api/status?id="+encodeURIComponent(a.id));
+    const n=s.files.length;el.className="git-state "+(n||s.ahead?"dirty":"clean");
+    el.textContent=n?`${n} 個檔案有變更${s.ahead?`，${s.ahead} 個 commit 未 push`:""}`:(s.ahead?`${s.ahead} 個 commit 未 push`:"已同步");
+  }catch(e){el.textContent="";}
+}
+$("rows").addEventListener("click",async e=>{
+  const c=e.target.closest(".chip");
+  if(c){
+    const a=apps.find(x=>x.id===c.dataset.id),f=c.dataset.field,v=c.dataset.v;
+    const cur=new Set(a[f]||[]);cur.has(v)?cur.delete(v):cur.add(v);
+    a[f]=(f==="topics"?TOPICS:LEVELS).filter(x=>cur.has(x));
+    c.classList.toggle("on");
+    try{await api("/api/meta",{id:a.id,topics:a.topics||[],levels:a.levels||[]});toast("已保存");}catch(err){toast("保存失敗："+err.message);}
+    return;
+  }
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const a=apps.find(x=>x.id===b.dataset.id);
+  if(b.dataset.act==="md")openMd(a);
+  if(b.dataset.act==="cmd"){await navigator.clipboard.writeText(`cd "${a.path}"; claude`);toast("已複製：cd 到資料夾並執行 claude");}
+  if(b.dataset.act==="git")openGit(a);
+});
+
+function inline(s){
+  return esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+    .replace(/&lt;(https?:\/\/[^&\s]+)&gt;/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function mdToHtml(src){
+  const lines=src.replace(/\r/g,"").split("\n");let out="",i=0;
+  while(i<lines.length){
+    let l=lines[i];
+    if(/^```/.test(l)){let buf=[];i++;while(i<lines.length&&!/^```/.test(lines[i]))buf.push(lines[i++]);i++;out+=`<pre><code>${esc(buf.join("\n"))}</code></pre>`;continue;}
+    let h=l.match(/^(#{1,6})\s+(.*)/);if(h){out+=`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;i++;continue;}
+    if(/^\s*\|/.test(l)){let rows=[];while(i<lines.length&&/^\s*\|/.test(lines[i]))rows.push(lines[i++]);
+      rows=rows.filter(r=>!/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,"").split("|"));
+      out+="<table>"+rows.map((r,j)=>"<tr>"+r.map(c=>j?`<td>${inline(c.trim())}</td>`:`<th>${inline(c.trim())}</th>`).join("")+"</tr>").join("")+"</table>";continue;}
+    if(/^\s*([-*]|\d+\.)\s+/.test(l)){const ol=/^\s*\d+\./.test(l);let items=[];
+      while(i<lines.length&&/^\s*([-*]|\d+\.)\s+/.test(lines[i]))items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/,""));
+      out+=`<${ol?"ol":"ul"}>${items.map(x=>`<li>${inline(x)}</li>`).join("")}</${ol?"ol":"ul"}>`;continue;}
+    if(!l.trim()){i++;continue;}
+    let p=[];while(i<lines.length&&lines[i].trim()&&!/^(#|```|\s*\||\s*([-*]|\d+\.)\s)/.test(lines[i]))p.push(lines[i++]);
+    out+=`<p>${inline(p.join(" "))}</p>`;
+  }
+  return out;
+}
+async function openMd(a){
+  const d=await api("/api/md?id="+encodeURIComponent(a.id));
+  $("mdTitle").textContent=`${a.title} — ${d.name}`;$("mdBody").innerHTML=mdToHtml(d.text);
+  $("mdEdit").href=vscodeLink(d.path);$("mdCopy").onclick=async()=>{await navigator.clipboard.writeText(d.path);toast("已複製路徑");};
+  $("mdDlg").showModal();$("mdBody").scrollTop=0;
+}
+
+function showStatus(s){
+  $("gitInfo").textContent=`分支 ${s.branch||"（無）"}　·　${s.files.length} 個檔案有變更　·　${s.ahead} 個 commit 未 push${s.upstream?"":"（尚未設定 upstream）"}`;
+  $("gitFiles").innerHTML=s.files.map((f,i)=>`<li><label><input type="checkbox" data-p="${esc(f.path)}" checked> <span class="code">${esc(f.code.trim()||"?")}</span>${esc(f.from?f.from+" → ":"")}${esc(f.path)}</label></li>`).join("")||`<li class="muted">沒有未 commit 的變更</li>`;
+  $("gitAll").checked=true;
+  const has=s.files.length>0;
+  $("btnCommit").disabled=!has;$("btnCommitPush").disabled=!has;$("btnPush").disabled=!s.ahead;
+}
+async function openGit(a){
+  current=a;$("gitTitle").textContent=`commit / push — ${a.title}`;$("gitLog").hidden=true;$("gitMsg").value="";
+  $("gitFiles").innerHTML="";$("gitInfo").textContent="讀取中…";$("gitDlg").showModal();
+  showStatus(await api("/api/status?id="+encodeURIComponent(a.id)));
+}
+$("gitAll").onchange=e=>document.querySelectorAll("#gitFiles input").forEach(x=>x.checked=e.target.checked);
+async function doGit(withCommit,push){
+  const paths=withCommit?[...document.querySelectorAll("#gitFiles input:checked")].map(x=>x.dataset.p):[];
+  if(withCommit&&!paths.length){toast("請至少勾選一個檔案");return;}
+  if(withCommit&&!$("gitMsg").value.trim()){toast("請輸入 commit 訊息");$("gitMsg").focus();return;}
+  const what=(withCommit?`commit ${paths.length} 個檔案`:"")+(withCommit&&push?" 並 ":"")+(push?"push 到 GitHub":"");
+  if(!confirm(`${current.title}：確定要${what}？`))return;
+  document.querySelectorAll("#gitDlg .row button").forEach(b=>b.disabled=true);
+  $("gitLog").hidden=false;$("gitLog").textContent="執行中…";
+  try{const r=await api("/api/commit",{id:current.id,message:$("gitMsg").value,paths,push});
+    $("gitLog").textContent=(r.ok?"✔ 完成\n\n":"✘ 失敗\n\n")+r.log;
+    if(r.status)showStatus(r.status);if(r.ok){$("gitMsg").value="";refreshState(current);}
+  }catch(e){$("gitLog").textContent="✘ "+e.message;}
+}
+$("btnCommit").onclick=()=>doGit(true,false);
+$("btnCommitPush").onclick=()=>doGit(true,true);
+$("btnPush").onclick=()=>doGit(false,true);
+load();
+</script>
+</body>
+</html>
