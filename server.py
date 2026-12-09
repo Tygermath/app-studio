@@ -1,8 +1,10 @@
 import json
 import mimetypes
 import re
+import socket
 import subprocess
 import sys
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -14,7 +16,7 @@ VIEW_MAKER = HERE.parent
 META = HERE / "meta.json"
 PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
-        "test": "http://localhost:8770/", "test_hint": "先執行 Test Studio.bat",
+        "test": "http://localhost:8770/", "start": (8770, [["make_test.py"], ["-m", "http.server", "8770", "--directory", "test-local"]]),
         "url": "https://tygermath.github.io/imitate-and-practice-reader/",
         "repo": "https://github.com/Tygermath/imitate-and-practice-reader"}),
     ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app"), {
@@ -23,7 +25,7 @@ PLATFORMS = [
         "test": "http://127.0.0.1:8787/", "test_hint": "先啟動 wrangler dev（見 CLAUDE.md）",
         "url": "https://polya-coach.brucemath.workers.dev/"}),
     ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management"), {
-        "test": "http://127.0.0.1:8765/", "test_hint": "先執行 啟動搜尋.bat"}),
+        "test": "http://127.0.0.1:8765/", "start": (8765, [["server.py", "--no-browser"]])}),
 ]
 MD_NAMES = ["CLAUDE.md", "README.md", "SPEC.md"]
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
@@ -81,6 +83,31 @@ def scan():
     return apps
 
 
+def port_open(port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
+def launch(path, port, cmds):
+    if port_open(port):
+        return True
+    exe = Path(sys.executable).with_name("python.exe")
+    py = str(exe) if exe.is_file() else sys.executable
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    for args in cmds[:-1]:
+        subprocess.run([py, *args], cwd=path, capture_output=True, timeout=120, creationflags=flags)
+    subprocess.Popen([py, *cmds[-1]], cwd=path, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, creationflags=flags)
+    for _ in range(60):
+        time.sleep(0.25)
+        if port_open(port):
+            return True
+    return False
+
+
 def find(app_id):
     for a in scan():
         if a[0] == app_id:
@@ -111,7 +138,7 @@ def info(app):
     return {"id": app_id, "folder": name, "title": title, "kind": kind, "path": str(path),
             "md": md.name if md else None, "url": extra.get("url", url), "git": repo,
             "preview": (path / "index.html").is_file(),
-            "test": extra.get("test"), "test_hint": extra.get("test_hint"),
+            "test": extra.get("test"), "test_hint": extra.get("test_hint"), "launch": "start" in extra,
             "remote": extra.get("repo") or (remote if remote.startswith("http") else "")}
 
 
@@ -200,6 +227,17 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path in ("/", "/index.html"):
             return self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path.startswith("/launch/"):
+            app = find(unquote(u.path[len("/launch/"):]))
+            if not app or "test" not in app[4]:
+                return self.send(404, {"error": "找不到這個 app"})
+            extra = app[4]
+            if "start" in extra and not launch(app[2], *extra["start"]):
+                return self.send(500, "本機伺服器啟動失敗".encode("utf-8"), "text/plain; charset=utf-8")
+            self.send_response(302)
+            self.send_header("Location", extra["test"])
+            self.end_headers()
+            return
         if u.path.startswith("/preview/"):
             return self.preview(unquote(u.path[len("/preview/"):]), u.query)
         if u.path == "/api/apps":

@@ -160,7 +160,7 @@ function render(){
   for(const a of list){
     if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="6">${a.kind==="module"?"小模組（View Maker）":"平台"}</td></tr>`;}
     const plat=a.kind==="platform",none=t=>plat?`<span class="nolink">${t}（無）</span>`:"";
-    const test=a.test||(a.preview?`/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/`:"");
+    const test=a.launch?`/launch/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.test||(a.preview?`/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/`:"");
     const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>測試網站</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo")].join("");
     html+=`<tr>
       <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small><div>${links}</div></td>
