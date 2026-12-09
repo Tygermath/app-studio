@@ -13,10 +13,17 @@ HERE = Path(__file__).resolve().parent
 VIEW_MAKER = HERE.parent
 META = HERE / "meta.json"
 PLATFORMS = [
-    ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder")),
-    ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app")),
-    ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker")),
-    ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management")),
+    ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
+        "test": "http://localhost:8770/", "test_hint": "先執行 Test Studio.bat",
+        "url": "https://tygermath.github.io/imitate-and-practice-reader/",
+        "repo": "https://github.com/Tygermath/imitate-and-practice-reader"}),
+    ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app"), {
+        "url": "https://tygermath.github.io/mathmeditation/"}),
+    ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker"), {
+        "test": "http://127.0.0.1:8787/", "test_hint": "先啟動 wrangler dev（見 CLAUDE.md）",
+        "url": "https://polya-coach.brucemath.workers.dev/"}),
+    ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management"), {
+        "test": "http://127.0.0.1:8765/", "test_hint": "先執行 啟動搜尋.bat"}),
 ]
 MD_NAMES = ["CLAUDE.md", "README.md", "SPEC.md"]
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
@@ -67,10 +74,10 @@ def scan():
     apps = []
     for d in sorted(VIEW_MAKER.iterdir(), key=lambda p: p.name.lower()):
         if d.is_dir() and not d.name.startswith(".") and (is_repo(d) or (d / "CLAUDE.md").is_file()):
-            apps.append((f"vm/{d.name}", d.name, d, "module"))
-    for i, n, p in PLATFORMS:
+            apps.append((f"vm/{d.name}", d.name, d, "module", {}))
+    for i, n, p, extra in PLATFORMS:
         if p.is_dir():
-            apps.append((i, n, p, "platform"))
+            apps.append((i, n, p, "platform", extra))
     return apps
 
 
@@ -82,7 +89,7 @@ def find(app_id):
 
 
 def info(app):
-    app_id, name, path, kind = app
+    app_id, name, path, kind, extra = app
     md = md_file(path)
     title, url = name, None
     if md:
@@ -102,9 +109,10 @@ def info(app):
         m = re.search(r'\[remote "origin"\][^\[]*?url\s*=\s*(\S+)', (path / ".git" / "config").read_text(encoding="utf-8", errors="replace"))
         remote = m.group(1) if m else ""
     return {"id": app_id, "folder": name, "title": title, "kind": kind, "path": str(path),
-            "md": md.name if md else None, "url": url, "git": repo,
+            "md": md.name if md else None, "url": extra.get("url", url), "git": repo,
             "preview": (path / "index.html").is_file(),
-            "remote": remote if remote.startswith("http") else ""}
+            "test": extra.get("test"), "test_hint": extra.get("test_hint"),
+            "remote": extra.get("repo") or (remote if remote.startswith("http") else "")}
 
 
 def status(path):

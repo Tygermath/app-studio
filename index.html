@@ -26,6 +26,7 @@ tr.group td{background:#f1efe8;font-weight:700;font-size:13px;color:var(--muted)
 .name b{display:block}
 .name small{color:var(--muted)}
 .name a{color:var(--accent);font-size:12px;text-decoration:none;margin-right:8px}
+.name .nolink{color:var(--muted);font-size:12px;margin-right:8px}
 button,.btn{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
 button:hover,.btn:hover{border-color:var(--accent);color:var(--accent)}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -62,7 +63,7 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
 <body>
 <header>
   <h1>App 設計發展平台</h1>
-  <p>View Maker 小模組 app 與三大平台的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
+  <p>View Maker 小模組 app 與平台類 app 的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
 </header>
 <div id="offline" class="notice" hidden>
   <a class="btn" href="http://127.0.0.1:8792/">前往本機平台 →</a><br><br>
@@ -157,8 +158,10 @@ function render(){
   $("count").textContent=`${list.length} / ${apps.length} 個`;
   let html="",last="";
   for(const a of list){
-    if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="6">${a.kind==="module"?"小模組（View Maker）":"三大平台"}</td></tr>`;}
-    const links=[a.preview?`<a href="/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/" target="_blank" rel="noopener">測試網站</a>`:"",a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">線上版</a>`:"",a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:""].join("");
+    if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="6">${a.kind==="module"?"小模組（View Maker）":"平台"}</td></tr>`;}
+    const plat=a.kind==="platform",none=t=>plat?`<span class="nolink">${t}（無）</span>`:"";
+    const test=a.test||(a.preview?`/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/`:"");
+    const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>測試網站</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo")].join("");
     html+=`<tr>
       <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small><div>${links}</div></td>
       <td>${a.md?`<div class="stack"><button data-act="md" data-id="${esc(a.id)}">檢視 ${esc(a.md)}</button><a class="btn" href="${esc(vscodeLink(a.path+"\\"+a.md))}">VS Code</a></div>`:`<span class="muted">沒有 .md</span>`}</td>
