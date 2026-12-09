@@ -1,6 +1,6 @@
 # App 設計發展平台（app-studio）
 
-列出 `C:\Claude\View Maker` 所有小模組 app 與三大平台的資料庫：名稱、.md 檢視、在 Claude 開對話、主題與年段標籤、commit/push。給老師自己管理 app 用，不是課堂 app。
+列出 `C:\Claude\View Maker` 所有小模組 app 與平台類 app 的資料庫：名稱、.md 檢視、在 Claude 開對話、主題與年段標籤、commit/push。給老師自己管理 app 用，不是課堂 app。
 
 - 線上：<https://tygermath.github.io/app-studio/>（靜態頁只顯示「請啟動本機伺服器」）
 - repo：`Tygermath/app-studio`（公開，GitHub Pages）
@@ -10,7 +10,7 @@
 - 預覽：`View Maker/.claude/launch.json` 的 `app-studio`（port 8792）；或雙擊 `start.cmd`。
 
 ## 機制與限制
-- app 清單：掃描 `View Maker` 底下有 `.git` 或 `CLAUDE.md` 的子資料夾，加上 `server.py` 裡 `PLATFORMS` 的三個平台路徑。.md 依序找 `CLAUDE.md`、`README.md`、`SPEC.md`。
+- app 清單：掃描 `View Maker` 底下有 `.git` 或 `CLAUDE.md` 的子資料夾，加上 `server.py` 裡 `PLATFORMS` 的平台路徑（三大平台與知識庫搜尋 `C:\Claude\knowledge management`）。View Maker 以外新發展的 app 都要加進 `PLATFORMS`（規則見 `C:\Claude\CLAUDE.md`「App 資料庫」）。.md 依序找 `CLAUDE.md`、`README.md`、`SPEC.md`。
 - 「在 Claude 開對話」：`claude://code/new?folder=<路徑>`，由 Claude Desktop 處理，開新的 Code 草稿（不自動送出）。這個 `folder` 參數不在官方文件（文件只列 SSH 的 `ssh_host`／`ssh_folder`），是從 Desktop 程式中找到的，2026-12-07 使用者確認可用（新草稿會自動選好資料夾），Desktop 更新後可能失效；備案是「複製指令」（`cd "<路徑>"; claude`，Claude Code CLI 已於 2026-12-07 用官方原生安裝程式裝在 `%USERPROFILE%\.local\bin\claude.exe` 並加入使用者 PATH，第一次執行需登入）。官方的 `claude-cli://open?cwd=` 會開終端機版，且要先在 CLI 送出過一次訊息才會註冊。
 - 「繼續上次對話」：server.py 讀 `%APPDATA%\Claude\claude-code-sessions\*\*\local_*.json`（Desktop 的本機紀錄，非官方格式），依 `cwd`（不分大小寫）取 `lastActivityAt` 最新、`isArchived` 為 false 的對話，按鈕連到 `claude://claude.ai/epitaxy/<sessionId>`。只看工作目錄，所以在 Archimedes 資料夾開的、做別的事的對話也會算成 Archimedes 的。該資料夾沒有未封存的 Desktop 對話就不顯示按鈕。Desktop 改格式時可能失效。
 - 測試網站：`/preview/<id>/`（例 `/preview/vm/make-him/`）由 server.py 直接提供該資料夾的檔案（有 `index.html` 才顯示），改完重新整理即可看到，不必 push。擋掉 `..` 與 `.git`。所有預覽共用 127.0.0.1:8792 這個 origin，localStorage 也共用。Fluency Builder、Way Finder 根目錄沒有 index.html，所以沒有測試網站。

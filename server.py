@@ -16,6 +16,7 @@ PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder")),
     ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app")),
     ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker")),
+    ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management")),
 ]
 MD_NAMES = ["CLAUDE.md", "README.md", "SPEC.md"]
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
