@@ -18,12 +18,17 @@ PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
         "test": "http://localhost:8770/", "start": (8770, [["make_test.py"], ["-m", "http.server", "8770", "--directory", "test-local"]]),
         "url": "https://tygermath.github.io/imitate-and-practice-reader/",
-        "repo": "https://github.com/Tygermath/imitate-and-practice-reader"}),
+        "repo": "https://github.com/Tygermath/fluency-builder"}),
+    ("platform/assessment", "Assessment 測驗與補測", Path(r"C:\Claude\Assessment"), {
+        "test": "http://localhost:8790/", "start": (8790, [["make_test.py"], ["-m", "http.server", "8790", "--directory", "test"]]),
+        "url": "https://claude.ai/artifact/DiSgzBrBnHbTcQmqVc52LS"}),
     ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app"), {
         "url": "https://tygermath.github.io/mathmeditation/"}),
     ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker"), {
-        "test": "http://127.0.0.1:8787/", "test_hint": "先啟動 wrangler dev（見 CLAUDE.md）",
-        "url": "https://polya-coach.brucemath.workers.dev/"}),
+        "test": "http://127.0.0.1:8788/", "start": (8788, [
+            ["-c", "import subprocess as s; s.run(['node', 'tools/sync-reader.mjs', '--build-only']).returncode and s.run(['node', 'tools/sync-reader.mjs', 'sync/published.json', '--build-only'])"],
+            ["-m", "http.server", "8788", "--bind", "127.0.0.1", "--directory", "reader"]]),
+        "url": "https://tygermath.github.io/way-finder-reader/"}),
     ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management"), {
         "test": "http://127.0.0.1:8765/", "start": (8765, [["server.py", "--no-browser"]])}),
 ]
@@ -92,13 +97,13 @@ def port_open(port):
 
 
 def launch(path, port, cmds):
-    if port_open(port):
-        return True
     exe = Path(sys.executable).with_name("python.exe")
     py = str(exe) if exe.is_file() else sys.executable
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     for args in cmds[:-1]:
         subprocess.run([py, *args], cwd=path, capture_output=True, timeout=120, creationflags=flags)
+    if port_open(port):
+        return True
     subprocess.Popen([py, *cmds[-1]], cwd=path, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, creationflags=flags)
     for _ in range(60):
