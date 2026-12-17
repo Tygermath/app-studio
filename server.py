@@ -16,21 +16,22 @@ VIEW_MAKER = HERE.parent
 META = HERE / "meta.json"
 PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
-        "test": "http://localhost:8770/", "start": (8770, [["make_test.py"], ["-m", "http.server", "8770", "--directory", "test-local"]]),
+        "test": "https://claude.ai/artifact/QczmbiqsVEQYs845q2LfNX", "test_hint": "線上 Studio（唯一編輯處，改完跟 Claude 說「發布」）",
         "url": "https://tygermath.github.io/imitate-and-practice-reader/",
         "repo": "https://github.com/Tygermath/fluency-builder"}),
     ("platform/assessment", "Assessment 測驗與補測", Path(r"C:\Claude\Assessment"), {
-        "test": "http://localhost:8790/", "start": (8790, [["make_test.py"], ["-m", "http.server", "8790", "--directory", "test"]]),
-        "url": "https://claude.ai/artifact/DiSgzBrBnHbTcQmqVc52LS"}),
+        "test": "https://claude.ai/artifact/DiSgzBrBnHbTcQmqVc52LS", "test_hint": "線上 Studio（唯一編輯處，改完跟 Claude 說「發布」）", "url": ""}),
     ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app"), {
+        "test": "http://127.0.0.1:8771/admin/admin.html", "start": (8771, [["admin/build.py"], ["admin/serve.py"]]),
         "url": "https://tygermath.github.io/mathmeditation/"}),
     ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker"), {
-        "test": "http://127.0.0.1:8788/", "start": (8788, [
-            ["-c", "import subprocess as s; s.run(['node', 'tools/sync-reader.mjs', '--build-only']).returncode and s.run(['node', 'tools/sync-reader.mjs', 'sync/published.json', '--build-only'])"],
-            ["-m", "http.server", "8788", "--bind", "127.0.0.1", "--directory", "reader"]]),
+        "test": "https://claude.ai/artifact/78QUv37FAqGkoeXg8GjMUY", "test_hint": "線上 Studio（唯一編輯處，改完跟 Claude 說「發布」）",
         "url": "https://tygermath.github.io/way-finder-reader/"}),
     ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management"), {
         "test": "http://127.0.0.1:8765/", "start": (8765, [["server.py", "--no-browser"]])}),
+    ("platform/evaluation", "Evaluation 學期成績", Path(r"C:\Claude\evaluation"), {
+        "test": "http://127.0.0.1:8796/", "start": (8796, [["server.py"]]),
+        "url": "https://script.google.com/macros/s/AKfycbw1Kyk8eQ8pHM_2pAvzrXERMnQfsbU5ALRxfbtTJ3-davjDhh8cYc0zvfHWsdAnYo3wJg/exec"}),
 ]
 MD_NAMES = ["CLAUDE.md", "README.md", "SPEC.md"]
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
