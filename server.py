@@ -16,16 +16,16 @@ VIEW_MAKER = HERE.parent
 META = HERE / "meta.json"
 PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
-        "test": "https://claude.ai/artifact/QczmbiqsVEQYs845q2LfNX", "test_hint": "線上 Studio（唯一編輯處，改完跟 Claude 說「發布」）",
+        "test": "http://localhost:8770/", "start": (8770, [["make_test.py"], ["-m", "http.server", "8770", "--directory", "test-local"]]),
         "url": "https://tygermath.github.io/imitate-and-practice-reader/",
         "repo": "https://github.com/Tygermath/fluency-builder"}),
     ("platform/assessment", "Assessment 測驗與補測", Path(r"C:\Claude\Assessment"), {
-        "test": "https://claude.ai/artifact/DiSgzBrBnHbTcQmqVc52LS", "test_hint": "線上 Studio（唯一編輯處，改完跟 Claude 說「發布」）", "url": ""}),
+        "test": "http://127.0.0.1:8790/", "start": (8790, [["make_local.py"], ["serve_local.py"]]), "url": ""}),
     ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app"), {
         "test": "http://127.0.0.1:8771/admin/admin.html", "start": (8771, [["admin/build.py"], ["admin/serve.py"]]),
         "url": "https://tygermath.github.io/mathmeditation/"}),
     ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker"), {
-        "test": "https://claude.ai/artifact/78QUv37FAqGkoeXg8GjMUY", "test_hint": "線上 Studio（唯一編輯處，改完跟 Claude 說「發布」）",
+        "test": "http://127.0.0.1:8788/", "start": (8788, [["make_local.py"], ["serve_local.py"]]),
         "url": "https://tygermath.github.io/way-finder-reader/"}),
     ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management"), {
         "test": "http://127.0.0.1:8765/", "start": (8765, [["server.py", "--no-browser"]])}),
