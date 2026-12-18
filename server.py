@@ -16,7 +16,7 @@ VIEW_MAKER = HERE.parent
 META = HERE / "meta.json"
 PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
-        "test": "http://localhost:8770/", "start": (8770, [["make_test.py"], ["-m", "http.server", "8770", "--directory", "test-local"]]),
+        "test": "http://127.0.0.1:8770/", "start": (8770, [["make_local.py"], ["serve_local.py"]]),
         "url": "https://tygermath.github.io/imitate-and-practice-reader/",
         "repo": "https://github.com/Tygermath/fluency-builder"}),
     ("platform/assessment", "Assessment 測驗與補測", Path(r"C:\Claude\Assessment"), {
