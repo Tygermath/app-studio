@@ -1,0 +1,100 @@
+{
+  "goal": "app 先在本機測試，累積修改後再批次發布；每個 app 的設計理念都要留下記錄。（推斷，待老師確認）",
+  "strategy": "老師自己管理所有 app 與平台的後台工作台：一處看到每個 app 的說明、測試網站、公開網站與 repo，在本機測試後再批次發布，並記錄每個 app 的設計理念與演化。不是課堂 app。",
+  "concepts": [
+    {
+      "name": "前台／後台分離",
+      "kind": "strategy",
+      "mm": "",
+      "note": "前台是給學生的唯讀網頁，後台只在本機編輯並記錄設計理念與演化。",
+      "reps": [
+        {
+          "type": "app",
+          "text": "每列的〔後台〕連結開 design.html，存檔寫進該 app 的 design.json",
+          "where": "design.html；server.py /api/design"
+        },
+        {
+          "type": "other",
+          "text": "design.json 欄位：意圖、目標、結論、概念、演化",
+          "where": "C:\\Claude\\CLAUDE.md「前台與後台」"
+        }
+      ]
+    },
+    {
+      "name": "先本機測試再批次發布",
+      "kind": "strategy",
+      "mm": "",
+      "note": "測試網站全部地端，推送與發布要老師同意。",
+      "reps": [
+        {
+          "type": "app",
+          "text": "〔測試網站〕自動啟動本機伺服器；「有改動」篩選；勾選批次 commit/push",
+          "where": "index.html"
+        },
+        {
+          "type": "other",
+          "text": "/preview/<id>/ 直接提供 app 資料夾檔案",
+          "where": "server.py"
+        }
+      ]
+    },
+    {
+      "name": "設計理念記錄",
+      "kind": "strategy",
+      "mm": "",
+      "note": "意圖、目標、結論與演化跟著 repo 進 git，讓下一個 session 與老師都能接續。",
+      "reps": [
+        {
+          "type": "app",
+          "text": "「有修改尚未儲存」紅色提示、Ctrl+S 存檔",
+          "where": "design.html"
+        }
+      ]
+    },
+    {
+      "name": "app 資料庫與分類",
+      "kind": "concept",
+      "mm": "",
+      "note": "列出 View Maker 小模組與平台，標記主題與年段。",
+      "reps": [
+        {
+          "type": "app",
+          "text": "主題與年段標籤、.md 檢視、在 Claude 開對話、繼續上次對話",
+          "where": "index.html；meta.json"
+        }
+      ]
+    }
+  ],
+  "evolution": [
+    {
+      "date": "2026-12-20",
+      "who": "老師",
+      "text": "後台開頭改為「目標」（要建立的概念或技能）與「策略」（達到目標的方法）兩項：原「結論」移到目標、原「意圖」移到策略。原「目標」欄的內容保留於此：老師能在一個頁面找到任一 app、一鍵開本機測試、看哪些 repo 有未 commit／push 的改動並批次發布，也能編輯各 app 的後台設計記錄。（推斷，待老師確認）"
+    },
+    {
+      "date": "2026-12-20",
+      "who": "老師",
+      "text": "所有 app 分前台與後台，後台記錄設計理念及演化；在本平台每列加〔後台〕連結與編輯頁。"
+    },
+    {
+      "date": "2026-12-18",
+      "who": "老師",
+      "text": "所有平台測試網站改本機網址，按〔測試網站〕自動啟動對應本機伺服器；所有編輯地端完成，發布的網站只讀。"
+    },
+    {
+      "date": "2026-12-15",
+      "who": "老師",
+      "text": "所有平台改用 GitHub 管理，平台也能單一或批次 commit/push。"
+    },
+    {
+      "date": "2026-12-09",
+      "who": "Claude",
+      "text": "平台類 app（Fluency Builder、知識庫搜尋等）列入資料庫，一律顯示測試網站、公開網站、repo 三個連結，點測試網站時自動啟動伺服器。（推斷，待老師確認）"
+    },
+    {
+      "date": "2026-12-07",
+      "who": "老師",
+      "text": "建立 App 設計發展平台：app 資料庫、.md 檢視、在 Claude 開對話、標籤、本機測試與批次 commit/push；開機自動啟動（老師同意）。"
+    }
+  ]
+}

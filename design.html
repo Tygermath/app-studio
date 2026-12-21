@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>後台：設計理念</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#22252b;--muted:#6b7079;--line:#e3e1da;--accent:#2f6fdb;--soft:#e8f0fd;--bad:#c2372f;--ok:#1f8a4c}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;flex:1}
+header h1 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:8px}
+main{max-width:1000px;margin:0 auto;padding:18px 24px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 4px}
+.muted{color:var(--muted);font-size:13px}
+label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+textarea,input,select{font:inherit;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:58px;resize:vertical}
+button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.del{color:var(--bad)}
+.concept{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fcfbf8}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1.2fr auto;gap:8px;align-items:end}
+.rep{display:grid;grid-template-columns:150px 1fr 1fr auto;gap:6px;margin-top:6px}
+.evo{display:grid;grid-template-columns:130px 110px 1fr auto;gap:6px;margin-top:6px;align-items:start}
+.dirty{display:none;color:#fff;background:var(--bad);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+.dirty.on{display:inline-block}
+.saved{color:var(--ok);font-size:13px}
+.hdr{display:grid;gap:6px;font-size:12px;color:var(--muted);margin-top:8px}
+.rep.hdr{grid-template-columns:150px 1fr 1fr auto}
+.evo.hdr{grid-template-columns:130px 110px 1fr auto}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">後台：設計理念<small id="path"></small></h1>
+  <span class="dirty" id="dirty">有修改尚未儲存</span><span class="saved" id="saved"></span>
+  <button class="primary" id="save">儲存</button>
+</header>
+<main>
+  <section>
+    <h2>目標與策略</h2>
+    <p class="muted">前台（學生看到的 app）只負責讀；這裡記錄為什麼這樣設計。</p>
+    <label class="f" for="goal">目標（要幫助學生建立的概念：怎麼看世界；或技能：創造的工具）</label><textarea id="goal"></textarea>
+    <label class="f" for="strategy">策略（達到目標的方法）</label><textarea id="strategy"></textarea>
+  </section>
+  <section>
+    <h2>概念與技能</h2>
+    <p class="muted">目標連結到的概念與技能；每一個都可以用多種表徵或管道取用（動畫、圖像、口訣、故事、範例、練習……），欄位對應 Math Meditation 技能庫。</p>
+    <div id="concepts"></div>
+    <button id="addC">＋ 新增概念或技能</button>
+  </section>
+  <section>
+    <h2>設計理念的演化</h2>
+    <p class="muted">每次改變想法就記一筆，新的在最上面。</p>
+    <button id="addE">＋ 新增一筆</button>
+    <div class="evo hdr"><span>日期</span><span>誰</span><span>內容</span><span></span></div>
+    <div id="evo"></div>
+  </section>
+</main>
+<script>
+const REP_TYPES = [["animation","動畫 Animation"],["image","圖像 Visual aid"],["chanting","口訣 Chanting"],["story","故事 Story"],["exemplar","範例 Exemplar"],["drill","練習 Drill"],["app","互動操作"],["video","影片"],["other","其他"]];
+const KINDS = [["concept","概念"],["skill","技能"],["strategy","策略"]];
+const id = new URLSearchParams(location.search).get("id");
+let D = null, dirty = false;
+const $ = s => document.getElementById(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function blank(){ return {goal:"", strategy:"", concepts:[], evolution:[]}; }
+function mark(v){ dirty = v; $("dirty").classList.toggle("on", v); if (v) $("saved").textContent = ""; }
+function opts(list, v){ return list.map(([k, t]) => `<option value="${k}"${k === v ? " selected" : ""}>${t}</option>`).join(""); }
+
+function render(){
+  ["goal","strategy"].forEach(k => $(k).value = D[k] || "");
+  $("concepts").innerHTML = D.concepts.map((c, i) => `
+    <div class="concept" data-i="${i}">
+      <div class="grid3">
+        <div><label class="f">名稱</label><input data-c="name" value="${esc(c.name)}"></div>
+        <div><label class="f">類型</label><select data-c="kind">${opts(KINDS, c.kind)}</select></div>
+        <div><label class="f">Math Meditation 技能 id</label><input data-c="mm" value="${esc(c.mm)}" placeholder="例 1B-8.1-1"></div>
+        <button class="del" data-delc="${i}">刪除</button>
+      </div>
+      <label class="f">和目標的關係</label><textarea data-c="note">${esc(c.note)}</textarea>
+      <div class="rep hdr"><span>表徵／管道</span><span>內容</span><span>在哪裡（app 位置或連結）</span><span></span></div>
+      ${(c.reps || []).map((r, j) => `<div class="rep" data-j="${j}">
+        <select data-r="type">${opts(REP_TYPES, r.type)}</select>
+        <textarea data-r="text">${esc(r.text)}</textarea>
+        <textarea data-r="where">${esc(r.where)}</textarea>
+        <button class="del" data-delr="${i}:${j}">✕</button></div>`).join("")}
+      <button data-addr="${i}" style="margin-top:6px">＋ 表徵</button>
+    </div>`).join("");
+  $("evo").innerHTML = D.evolution.map((e, i) => `<div class="evo" data-e="${i}">
+    <input data-v="date" value="${esc(e.date)}"><input data-v="who" value="${esc(e.who)}">
+    <textarea data-v="text">${esc(e.text)}</textarea><button class="del" data-dele="${i}">✕</button></div>`).join("");
+}
+
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (["goal","strategy"].includes(t.id)) D[t.id] = t.value;
+  else if (t.dataset.c) D.concepts[t.closest(".concept").dataset.i][t.dataset.c] = t.value;
+  else if (t.dataset.r) D.concepts[t.closest(".concept").dataset.i].reps[t.closest(".rep").dataset.j][t.dataset.r] = t.value;
+  else if (t.dataset.v) D.evolution[t.closest(".evo").dataset.e][t.dataset.v] = t.value;
+  else return;
+  mark(true);
+});
+document.addEventListener("change", e => { if (e.target.tagName === "SELECT") e.target.dispatchEvent(new Event("input", {bubbles:true})); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const ds = b.dataset;
+  if (b.id === "addC") D.concepts.push({name:"", kind:"concept", mm:"", note:"", reps:[]});
+  else if (b.id === "addE") D.evolution.unshift({date:today(), who:"老師", text:""});
+  else if (ds.addr) D.concepts[ds.addr].reps.push({type:"image", text:"", where:""});
+  else if (ds.delc && confirm("刪除這個概念或技能？")) D.concepts.splice(+ds.delc, 1);
+  else if (ds.delr) { const [i, j] = ds.delr.split(":"); D.concepts[i].reps.splice(+j, 1); }
+  else if (ds.dele && confirm("刪除這筆紀錄？")) D.evolution.splice(+ds.dele, 1);
+  else if (b.id === "save") return save();
+  else return;
+  mark(true); render();
+});
+async function save(){
+  const r = await fetch("/api/design", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id, design:D})});
+  if (r.ok) { mark(false); $("saved").textContent = "✓ 已存進 design.json（要上 GitHub 請 commit / push）"; }
+  else alert("儲存失敗");
+}
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
+fetch("/api/design?id=" + encodeURIComponent(id)).then(r => r.json()).then(j => {
+  if (j.error) { document.body.innerHTML = "<p style='padding:24px'>" + esc(j.error) + "</p>"; return; }
+  document.title = "後台：" + j.title;
+  $("ttl").firstChild.textContent = "後台：" + j.title + " 的設計理念";
+  $("path").textContent = j.path;
+  D = Object.assign(blank(), j.design || {});
+  render();
+});
+</script>
+</body>
+</html>

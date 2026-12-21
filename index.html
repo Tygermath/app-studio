@@ -58,12 +58,31 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
 .muted{color:var(--muted);font-size:13px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#22252b;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+main .notice{margin:0 0 12px}
+.newlist{list-style:none;padding:0;margin:8px 0 0}
+.newlist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0}
+.newlist code{font-size:13px}
+#ignBox{margin:0 0 12px}
+.newlist li.cand{align-items:flex-start;gap:14px;padding:10px 0;border-top:1px solid #f0d49a}
+.thumb{display:block;flex:none;width:240px;height:150px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff;position:relative}
+.thumb iframe{width:1200px;height:750px;border:0;transform:scale(.2);transform-origin:0 0;pointer-events:none}
+.dup{color:var(--bad);font-size:13px;font-weight:600}
+.nothumb{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:12px}
+.tag{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--accent-soft);border:1px solid #b7cdf5;color:#1d4fa8;font-weight:600}
+.editpicks{display:flex;gap:14px;flex-wrap:wrap}
+.editpicks label{display:flex;flex-direction:column;gap:4px}
+.edit-h{font-size:14px;margin:16px 0 6px}
+.chips.wide{max-width:none}
+.pickf{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.optgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.optgrid label{display:flex;flex-direction:column;gap:4px}
+.optgrid textarea{min-height:180px}
 </style>
 </head>
 <body>
 <header>
   <h1>App 設計發展平台</h1>
-  <p>View Maker 小模組 app 與平台類 app 的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
+  <p>Claude、Antigravity、ChatGPT 做的 app 與影片的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
 </header>
 <div id="offline" class="notice" hidden>
   <a class="btn" href="http://127.0.0.1:8792/">前往本機平台 →</a><br><br>
@@ -73,17 +92,26 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
 </div>
 <div class="bar" id="bar">
   <input id="q" type="search" placeholder="搜尋名稱或資料夾">
-  <select id="fKind"><option value="">全部類別</option><option value="module">小模組</option><option value="platform">平台</option></select>
+  <select id="fKind"><option value="">全部型態</option></select>
+  <select id="fSubject"><option value="">全部科目</option></select>
+  <select id="fAuthor"><option value="">全部開發者</option></select>
   <select id="fTopic"><option value="">全部主題</option></select>
   <select id="fLevel"><option value="">全部年段</option></select>
   <select id="fState"><option value="">全部狀態</option><option value="dirty">有改動（未 commit 或未 push）</option></select>
   <button id="reload">重新整理</button>
+  <button id="optBtn">選項設定</button>
   <button id="batchBtn" class="primary" disabled>批次 commit / push（0）</button>
   <span class="count" id="count"></span>
 </div>
 <main>
+  <section id="newBox" class="notice" hidden>
+    <b>尚未登錄的資料夾（<span id="newCount"></span>）</b>
+    <span class="muted">：C:\Antigravity、C:\AI Agents、C:\ChatGPT、文件\Codex 裡有 index.html、package.json、.git 或 server.py，但還沒加進平台的資料夾。按「請 Claude 登錄」會複製請求訊息並開一個 Claude 新對話，貼上送出即可。</span>
+    <ul class="newlist" id="newList"></ul>
+  </section>
+  <details id="ignBox" class="muted" hidden><summary>已忽略的資料夾（<span id="ignCount"></span>）</summary><ul class="newlist" id="ignList"></ul></details>
   <table>
-    <thead><tr><th>名稱</th><th>.md</th><th>連結</th><th>主題</th><th>年段</th><th>commit / push</th></tr></thead>
+    <thead><tr><th>名稱</th><th>開發者</th><th>型態</th><th>.md</th><th>連結</th><th>科目</th><th>主題</th><th>年段</th><th>commit / push</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <p class="muted">「繼續上次對話」開啟該資料夾最近一個未封存的 Desktop 對話（讀自 Desktop 的本機紀錄，不在官方文件中）。「在 Claude 開新對話」使用 Claude Desktop 的 <code>claude://code/new?folder=…</code> 連結：會在該資料夾開一個新的 Code 草稿對話（不會自動送出）。此參數目前不在官方文件中，若失效請用「複製指令」在終端機以 <code>claude</code> 開啟。</p>
@@ -121,11 +149,31 @@ pre.log{background:#1e2127;color:#d7dae0;padding:10px;border-radius:8px;white-sp
     <pre class="log" id="batchLog" hidden></pre>
   </div>
 </dialog>
+<dialog id="optDlg">
+  <div class="dlg-head"><h2>選項設定</h2><button onclick="optDlg.close()">關閉</button></div>
+  <div class="dlg-body">
+    <p class="muted">每行一個選項，順序就是顯示順序。刪掉的選項不會從已標記的 app 移除，只是不再出現在選單；改名請先新增新名稱，再把各 app 改選過去。</p>
+    <div class="optgrid" id="optGrid"></div>
+    <div class="row"><button id="optSave" class="primary">儲存</button><button id="optReset">恢復預設</button></div>
+  </div>
+</dialog>
+<dialog id="editDlg">
+  <div class="dlg-head"><h2 id="editTitle"></h2><button onclick="editDlg.close()">取消</button></div>
+  <div class="dlg-body">
+    <div class="editpicks" id="editPicks"></div>
+    <h3 class="edit-h">主題</h3><div class="chips wide" id="edit_topics"></div>
+    <h3 class="edit-h">年段</h3><div class="chips wide" id="edit_levels"></div>
+    <p class="muted">選項不夠用時，到上方〔選項設定〕新增。</p>
+    <div class="row"><button id="editSave" class="primary">儲存</button></div>
+  </div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
-const TOPICS=["算術","代數","幾何","函數與微積分","機率與統計","線性代數"];
-const LEVELS=["小學","國中","高中","大學"];
+const DEFAULTS={kinds:["小模組","平台","影片","圖片"],subjects:["數學","英文","生活"],authors:["claude","antigravity","chatgpt"],
+  topics:["算術","代數","幾何","函數與微積分","機率與統計","線性代數","單字","閱讀","口說","旅遊"],levels:["小學","國中","高中","大學"]};
+const OPT_NAMES={kinds:"型態",subjects:"科目",authors:"開發者",topics:"主題",levels:"年段"};
+let OPT={...DEFAULTS},TOPICS=OPT.topics,LEVELS=OPT.levels;
 let apps=[],current=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -134,41 +182,99 @@ async function api(path,body){
   const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
   const j=await r.json();if(!r.ok&&!("ok" in j))throw new Error(j.error||r.status);return j;
 }
-TOPICS.forEach(t=>$("fTopic").add(new Option(t,t)));
-LEVELS.forEach(t=>$("fLevel").add(new Option(t,t)));
-["q","fKind","fTopic","fLevel","fState"].forEach(id=>$(id).addEventListener("input",render));
+function fillFilters(){
+  for(const [id,key] of [["fKind","kinds"],["fSubject","subjects"],["fAuthor","authors"],["fTopic","topics"],["fLevel","levels"]]){
+    const el=$(id),v=el.value;el.length=1;OPT[key].forEach(t=>el.add(new Option(t,t)));el.value=OPT[key].includes(v)?v:"";
+  }
+}
+["q","fKind","fSubject","fAuthor","fTopic","fLevel","fState"].forEach(id=>$(id).addEventListener("input",render));
 $("reload").onclick=load;
 
 async function load(){
-  try{apps=(await api("/api/apps")).apps;$("offline").hidden=true;
+  try{const d=await api("/api/apps");apps=d.apps;$("offline").hidden=true;
+    OPT={...DEFAULTS,...d.options};TOPICS=OPT.topics;LEVELS=OPT.levels;fillFilters();renderNew(d.unregistered,d.ignored);
     await Promise.all(apps.filter(a=>a.git).map(async a=>{try{a.st=await api("/api/status?id="+encodeURIComponent(a.id));}catch(e){}}));
     render();}
   catch(e){$("offline").hidden=false;$("rows").innerHTML="";$("count").textContent="";}
 }
 const claudeLink=a=>"claude://code/new?folder="+encodeURIComponent(a.path);
+const STUDIO="C:\\Claude\\View Maker\\app-studio";
+function renderNew(list,ign){
+  $("newBox").hidden=!list.length;$("newCount").textContent=list.length;
+  const when=t=>new Date(t).toLocaleString("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  $("newList").innerHTML=list.map(f=>{const peek=f.key?`/peek/${f.key}/`:"";return `<li class="cand">
+    ${peek?`<a class="thumb" href="${peek}" target="_blank" rel="noopener" title="開啟預覽"><iframe src="${peek}" sandbox="allow-scripts" loading="lazy" tabindex="-1"></iframe></a>`:`<div class="thumb nothumb">沒有靜態網頁可預覽<br>（可能要先啟動 server.py）</div>`}
+    <div class="stack"><b>${esc(f.title||"（沒有標題）")}</b><code>${esc(f.folder)}</code>
+      <span class="muted">${esc(f.author)}　·　最後修改 ${when(f.mtime)}　·　${esc(f.marks.join("、"))}</span>
+      ${f.same_as?`<span class="dup">⚠ 網頁和已登錄的「${esc(f.same_as)}」完全相同，應是副本，建議按「忽略」</span>`:""}
+      <div class="row">${peek?`<a class="btn" href="${peek}" target="_blank" rel="noopener">預覽</a>`:""}<a class="btn" data-reg="${esc(f.path)}" href="${esc(claudeLink({path:STUDIO}))}">請 Claude 登錄</a><button data-ign="${esc(f.folder)}">忽略</button></div></div></li>`}).join("");
+  $("ignBox").hidden=!ign.length;$("ignCount").textContent=ign.length;
+  $("ignList").innerHTML=ign.map(f=>`<li><code>${esc(f)}</code><button data-unign="${esc(f)}">取消忽略</button></li>`).join("");
+}
+document.addEventListener("click",async e=>{
+  const r=e.target.closest("[data-reg]");
+  if(r){try{await navigator.clipboard.writeText(`把 \`${r.dataset.reg}\` 加進 App 設計發展平台（8792）`);toast("已複製請求訊息，在新對話貼上送出");}catch(err){}return;}
+  const b=e.target.closest("[data-ign],[data-unign]");if(!b)return;
+  const ignore="ign" in b.dataset,folder=ignore?b.dataset.ign:b.dataset.unign;
+  if(ignore&&!confirm(`忽略「${folder}」？之後不再列為尚未登錄（可在「已忽略的資料夾」取消）。`))return;
+  try{await api("/api/ignore",{folder,ignore});toast(ignore?"已忽略":"已取消忽略");load();}catch(err){toast("失敗："+err.message);}
+});
+$("optBtn").onclick=()=>{
+  $("optGrid").innerHTML=Object.entries(OPT_NAMES).map(([k,n])=>`<label><b>${n}</b><textarea data-opt="${k}" rows="8">${esc(OPT[k].join("\n"))}</textarea></label>`).join("");
+  $("optDlg").showModal();
+};
+$("optReset").onclick=()=>document.querySelectorAll("[data-opt]").forEach(t=>t.value=DEFAULTS[t.dataset.opt].join("\n"));
+$("optSave").onclick=async()=>{
+  const body={};document.querySelectorAll("[data-opt]").forEach(t=>body[t.dataset.opt]=t.value.split("\n").map(x=>x.trim()).filter(Boolean));
+  try{await api("/api/options",body);$("optDlg").close();toast("已儲存選項");load();}catch(err){toast("儲存失敗："+err.message);}
+};
+function pick(a,field,key){
+  const v=a[field]||"",list=OPT[key].includes(v)||!v?OPT[key]:[...OPT[key],v];
+  return `<label class="muted">${OPT_NAMES[key]}<select class="pickf" data-field="${field}"><option value="">（未設定）</option>${list.map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
+}
+const tags=vals=>vals&&vals.length?`<div class="chips">${vals.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>`:`<span class="muted">—</span>`;
+let editing=null;
+function openEdit(a){
+  editing=a;$("editTitle").textContent=`編輯 — ${a.title}`;
+  $("editPicks").innerHTML=pick(a,"author","authors")+pick(a,"kind","kinds")+pick(a,"subject","subjects");
+  for(const [f,list] of [["topics",TOPICS],["levels",LEVELS]]){
+    const on=a[f]||[],all=[...list,...on.filter(x=>!list.includes(x))];
+    $("edit_"+f).innerHTML=all.map(t=>`<span class="chip${on.includes(t)?" on":""}" data-v="${esc(t)}">${esc(t)}</span>`).join("");
+  }
+  $("editDlg").showModal();
+}
+$("editDlg").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)c.classList.toggle("on");});
+$("editSave").onclick=async()=>{
+  const a=editing,body={id:a.id};
+  document.querySelectorAll("#editPicks .pickf").forEach(s=>{if(s.value!==(a[s.dataset.field]||""))body[s.dataset.field]=s.value;});
+  for(const f of ["topics","levels"])body[f]=[...document.querySelectorAll(`#edit_${f} .chip.on`)].map(c=>c.dataset.v);
+  try{await api("/api/meta",body);Object.assign(a,body);$("editDlg").close();toast("已保存");render();}catch(err){toast("保存失敗："+err.message);}
+};
 const vscodeLink=p=>"vscode://file/"+p.replace(/\\/g,"/");
 
-function chips(a,field,list){
-  const on=a[field]||[];
-  return `<div class="chips">${list.map(t=>`<span class="chip${on.includes(t)?" on":""}" data-id="${esc(a.id)}" data-field="${field}" data-v="${esc(t)}">${esc(t)}</span>`).join("")}</div>`;
-}
 function render(){
-  const q=$("q").value.trim().toLowerCase(),k=$("fKind").value,t=$("fTopic").value,l=$("fLevel").value,st=$("fState").value;
-  const list=apps.filter(a=>(!q||(a.title+a.folder).toLowerCase().includes(q))&&(!k||a.kind===k)&&(!t||(a.topics||[]).includes(t))&&(!l||(a.levels||[]).includes(l))&&(!st||isDirty(a)));
+  const q=$("q").value.trim().toLowerCase(),k=$("fKind").value,sj=$("fSubject").value,au=$("fAuthor").value,t=$("fTopic").value,l=$("fLevel").value,st=$("fState").value;
+  const order=x=>{const i=OPT.kinds.indexOf(x.kind);return i<0?99:i;};
+  const list=apps.filter(a=>(!q||(a.title+a.folder).toLowerCase().includes(q))&&(!k||a.kind===k)&&(!sj||a.subject===sj)&&(!au||a.author===au)&&(!t||(a.topics||[]).includes(t))&&(!l||(a.levels||[]).includes(l))&&(!st||isDirty(a)));
   $("count").textContent=`${list.length} / ${apps.length} 個`;
-  let html="",last="";
+  list.sort((x,y)=>order(x)-order(y));
+  let html="",last=null;
   for(const a of list){
-    if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="6">${a.kind==="module"?"小模組（View Maker）":"平台"}</td></tr>`;}
-    const plat=a.kind==="platform",none=t=>plat?`<span class="nolink">${t}（無）</span>`:"";
-    const test=a.launch?`/launch/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.test||(a.preview?`/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/`:"");
-    const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>測試網站</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo")].join("");
+    if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="10">${esc(a.kind||"（未設定型態）")}</td></tr>`;}
+    const plat=a.id.startsWith("platform/"),none=t=>plat?`<span class="nolink">${t}（無）</span>`:"";
+    const test=a.media?`/media/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.launch?`/launch/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.test||(a.preview?`/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/`:"");
+    const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>${a.media?"播放影片":"測試網站"}</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo"),`<a href="/design.html?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener"${a.design?"":` style="opacity:.6" title="還沒有設計理念"`}>後台</a>`].join("");
     html+=`<tr>
-      <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small><div>${links}</div></td>
+      <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small>${a.note?`<small>${esc(a.note)}</small>`:""}<div>${links}</div></td>
+      <td>${esc(a.author||"—")}</td>
+      <td>${esc(a.kind||"—")}</td>
       <td>${a.md?`<div class="stack"><button data-act="md" data-id="${esc(a.id)}">檢視 ${esc(a.md)}</button><a class="btn" href="${esc(vscodeLink(a.path+"\\"+a.md))}">VS Code</a></div>`:`<span class="muted">沒有 .md</span>`}</td>
-      <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開新對話</a>${a.last?`<a class="btn" href="claude://claude.ai/epitaxy/${encodeURIComponent(a.last.id)}" title="${esc(a.last.title)}">繼續上次對話</a><small class="muted last">${esc(a.last.title)}<br>${new Date(a.last.at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small>`:""}<button data-act="cmd" data-id="${esc(a.id)}">複製指令</button></div></td>
-      <td>${chips(a,"topics",TOPICS)}</td>
-      <td>${chips(a,"levels",LEVELS)}</td>
+      <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開新對話</a>${a.last?`<a class="btn" href="claude://claude.ai/epitaxy/${encodeURIComponent(a.last.id)}" title="${esc(a.last.title)}">繼續上次對話</a><small class="muted last">${esc(a.last.title)}<br>${new Date(a.last.at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small>`:""}<button data-act="cmd" data-id="${esc(a.id)}">複製指令</button>${a.author==="antigravity"?`<button data-act="agy" data-id="${esc(a.id)}">用 Antigravity 開啟</button>`:""}</div></td>
+      <td>${esc(a.subject||"—")}</td>
+      <td>${tags(a.topics)}</td>
+      <td>${tags(a.levels)}</td>
       <td>${a.git?`<div class="stack"><button data-act="git" data-id="${esc(a.id)}">commit / push…</button><span class="git-state none" data-state="${esc(a.id)}"></span><label class="muted"><input type="checkbox" class="pick" data-id="${esc(a.id)}"${picked.has(a.id)?" checked":""}> 加入批次</label></div>`:`<span class="muted">不是 git repo</span>`}</td>
+      <td><button data-act="edit" data-id="${esc(a.id)}">編輯</button></td>
     </tr>`;
   }
   $("rows").innerHTML=html;
@@ -188,7 +294,8 @@ function showState(a){
 }
 const picked=new Set();
 function updateBatch(){const n=picked.size;$("batchBtn").textContent=`批次 commit / push（${n}）`;$("batchBtn").disabled=!n;}
-$("rows").addEventListener("change",e=>{const c=e.target.closest(".pick");if(!c)return;c.checked?picked.add(c.dataset.id):picked.delete(c.dataset.id);updateBatch();});
+$("rows").addEventListener("change",async e=>{
+  const c=e.target.closest(".pick");if(!c)return;c.checked?picked.add(c.dataset.id):picked.delete(c.dataset.id);updateBatch();});
 $("batchBtn").onclick=()=>{
   const list=apps.filter(a=>picked.has(a.id));
   $("batchList").innerHTML=list.map(a=>`<li>${esc(a.title)}　<span class="muted">${a.st?`${a.st.files.length} 個檔案有變更，${a.st.ahead} 個 commit 未 push`:""}</span></li>`).join("");
@@ -211,20 +318,13 @@ $("batchRun").onclick=async()=>{
   $("batchLog").textContent=log+"全部處理完畢";render();
 };
 $("rows").addEventListener("click",async e=>{
-  const c=e.target.closest(".chip");
-  if(c){
-    const a=apps.find(x=>x.id===c.dataset.id),f=c.dataset.field,v=c.dataset.v;
-    const cur=new Set(a[f]||[]);cur.has(v)?cur.delete(v):cur.add(v);
-    a[f]=(f==="topics"?TOPICS:LEVELS).filter(x=>cur.has(x));
-    c.classList.toggle("on");
-    try{await api("/api/meta",{id:a.id,topics:a.topics||[],levels:a.levels||[]});toast("已保存");}catch(err){toast("保存失敗："+err.message);}
-    return;
-  }
   const b=e.target.closest("button[data-act]");if(!b)return;
   const a=apps.find(x=>x.id===b.dataset.id);
   if(b.dataset.act==="md")openMd(a);
+  if(b.dataset.act==="edit")openEdit(a);
   if(b.dataset.act==="cmd"){await navigator.clipboard.writeText(`cd "${a.path}"; claude`);toast("已複製：cd 到資料夾並執行 claude");}
   if(b.dataset.act==="git")openGit(a);
+  if(b.dataset.act==="agy"){try{await api("/api/agy",{id:a.id});toast("已在新視窗以 agy 開啟");}catch(err){toast("開啟失敗："+err.message);}}
 });
 
 function inline(s){
