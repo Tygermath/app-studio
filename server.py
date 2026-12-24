@@ -88,7 +88,7 @@ PLATFORMS = [
         "repo": "https://github.com/Tygermath/fluency-builder"}),
     ("platform/assessment", "Assessment 測驗與補測", Path(r"C:\Claude\Assessment"), {
         "test": "http://127.0.0.1:8790/", "start": (8790, [["make_local.py"], ["serve_local.py"]]), "url": ""}),
-    ("platform/math-meditation", "View Maker", Path(r"C:\Claude\math meditation\app"), {
+    ("platform/math-meditation", "Lens Maker", Path(r"C:\Claude\math meditation\app"), {
         "test": "http://127.0.0.1:8771/admin/admin.html", "start": (8771, [["admin/build.py"], ["admin/serve.py"]]),
         "built": ["index.html", "admin/admin.html"],
         "url": "https://tygermath.github.io/mathmeditation/"}),
