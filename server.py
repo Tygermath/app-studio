@@ -1,4 +1,6 @@
 import hashlib
+import html
+import io
 import json
 import mimetypes
 import os
@@ -9,6 +11,7 @@ import subprocess
 import sys
 import time
 import webbrowser
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
@@ -85,8 +88,9 @@ PLATFORMS = [
         "repo": "https://github.com/Tygermath/fluency-builder"}),
     ("platform/assessment", "Assessment 測驗與補測", Path(r"C:\Claude\Assessment"), {
         "test": "http://127.0.0.1:8790/", "start": (8790, [["make_local.py"], ["serve_local.py"]]), "url": ""}),
-    ("platform/math-meditation", "Math Meditation", Path(r"C:\Claude\math meditation\app"), {
+    ("platform/math-meditation", "View Maker", Path(r"C:\Claude\math meditation\app"), {
         "test": "http://127.0.0.1:8771/admin/admin.html", "start": (8771, [["admin/build.py"], ["admin/serve.py"]]),
+        "built": ["index.html", "admin/admin.html"],
         "url": "https://tygermath.github.io/mathmeditation/"}),
     ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker"), {
         "test": "http://127.0.0.1:8788/", "start": (8788, [["make_local.py"], ["serve_local.py"]]),
@@ -161,7 +165,128 @@ def scan():
     for a in APPS:
         if a[2].is_dir():
             apps.append(a)
+    for d in load_meta().get("_added", []):
+        f = Path(d["media"])
+        if f.is_file():
+            apps.append((d["id"], d["name"], f.parent, d.get("kind", "圖片"), {
+                "author": d.get("author", "claude"), "subject": d.get("subject"), "media": f, "nogit": True}))
     return apps
+
+
+BRAIN = Path.home() / ".gemini" / "antigravity" / "brain"
+RECENT_ROOTS = {"claude": [Path(r"C:\Claude")], "antigravity": [AG, AIA, BRAIN],
+                "chatgpt": [Path(r"C:\ChatGPT"), CODEX]}
+PRUNE = {"node_modules", ".git", "__pycache__", "work", "previews", "scratch", "venv", "browser_sandbox",
+         "browser_evidence", "assets"}
+NOT_WORKS = [Path(r"C:\Claude\imitate-and-practice")]
+IMG_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
+VID_EXT = {".mp4", ".webm", ".mov"}
+recent_cache = {}
+
+
+def downloaded(fp):
+    try:
+        with open(f"{fp}:Zone.Identifier", "rb"):
+            return True
+    except OSError:
+        return False
+
+
+def brain_current(conv):
+    latest, refs, every = 0, set(), set()
+    for md in conv.glob("*.md"):
+        try:
+            names = set(re.findall(r"([\w\-]+\.(?:png|jpe?g|webp|gif|svg))", md.read_text(encoding="utf-8", errors="replace"), re.I))
+            at = md.stat().st_mtime
+            mj = md.with_name(md.name + ".metadata.json")
+            if mj.is_file():
+                u = json.loads(mj.read_text(encoding="utf-8")).get("updatedAt", "")
+                if u:
+                    at = time.mktime(time.strptime(u[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+        except (OSError, ValueError):
+            continue
+        every |= {n.lower() for n in names}
+        if names and at > latest:
+            latest, refs = at, names
+    return latest, {n.lower() for n in refs}, every
+
+
+def recent(days):
+    apps = scan()
+    meta = load_meta()
+    taken = [a[2] for a in apps if not a[0].startswith("added/")] + [HERE] + NOT_WORKS
+    skip = {str(a[4]["media"]).lower() for a in apps if "media" in a[4]}
+    skip |= {f.lower() for f in meta.get("_ignored", [])}
+    reg_sizes = {}
+    for a in apps:
+        if "media" in a[4] and Path(a[4]["media"]).is_file():
+            reg_sizes.setdefault(Path(a[4]["media"]).stat().st_size, []).append(Path(a[4]["media"]))
+    reg_hashes = {}
+    since = time.time() - days * 86400
+    found, seen, brain_info = [], {}, {}
+    for author, roots in RECENT_ROOTS.items():
+        for r in roots:
+            if not r.is_dir():
+                continue
+            for top, dirs, files in os.walk(r):
+                t = Path(top)
+                if any(t == x or x in t.parents for x in taken) or (r == BRAIN and t != BRAIN and t.parent != BRAIN):
+                    dirs[:] = []
+                    continue
+                dirs[:] = [d for d in dirs if d not in PRUNE and not d.startswith((".", "prev"))
+                           and not d.lower().endswith("work")]
+                for f in files:
+                    ext = os.path.splitext(f)[1].lower()
+                    if ext not in IMG_EXT | VID_EXT:
+                        continue
+                    fp = t / f
+                    try:
+                        st = fp.stat()
+                    except OSError:
+                        continue
+                    if st.st_mtime < since or st.st_size < 20000 or str(fp).lower() in skip or downloaded(fp):
+                        continue
+                    old = False
+                    if r == BRAIN:
+                        if t not in brain_info:
+                            brain_info[t] = brain_current(t)
+                        cutoff, cur, every = brain_info[t]
+                        if f.lower() not in every and (not every or st.st_mtime <= cutoff + 5):
+                            continue
+                        old = f.lower() in every and f.lower() not in cur
+                    found.append({"path": str(fp), "name": f, "author": author, "size": st.st_size,
+                                  "mtime": int(st.st_mtime * 1000), "type": "影片" if ext in VID_EXT else "圖片",
+                                  "temp": r == BRAIN, "old": old, "conv": str(t) if r == BRAIN else None,
+                                  "key": peek_key(fp)})
+    found.sort(key=lambda x: (x["temp"], -x["mtime"]))
+    out = []
+    for item in found:
+        h = (item["size"], file_hash(Path(item["path"])))
+        if item["size"] in reg_sizes:
+            if item["size"] not in reg_hashes:
+                reg_hashes[item["size"]] = {file_hash(f) for f in reg_sizes[item["size"]]}
+            if h[1] in reg_hashes[item["size"]]:
+                continue
+        if h in seen:
+            first = seen[h]
+            first.setdefault("copies", []).append(item["path"])
+            if item["temp"] and not first["temp"]:
+                item["copied"] = True
+            if item["temp"]:
+                first["old"] = item["old"] if not first.get("brain") else first["old"] and item["old"]
+                first["brain"] = True
+            continue
+        item["brain"] = item["temp"]
+        seen[h] = item
+        out.append(item)
+    saved = {i["conv"] for i in found if i["temp"] and i.get("copied")}
+    for i in out:
+        if i["temp"] and not i.get("copies") and i["conv"] in saved:
+            i["old"] = True
+    out.sort(key=lambda x: -x["mtime"])
+    recent_cache.clear()
+    recent_cache.update({i["key"]: i for i in out})
+    return out
 
 
 def read_text(path):
@@ -173,6 +298,56 @@ def read_text(path):
 
 def web_root(app):
     return app[2] / app[4].get("web", "")
+
+
+SHARE_TEXT = {".html", ".htm", ".js", ".mjs", ".css", ".json", ".svg", ".webmanifest"}
+SHARE_SKIP = {".md", ".py", ".cmd", ".bat", ".ps1", ".log", ".map"}
+
+
+def can_export(app):
+    return (app[2] != HERE and not app[0].startswith("platform/") and "media" not in app[4]
+            and (web_root(app) / "index.html").is_file())
+
+
+def share_files(root):
+    pool = {}
+    for top, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", "__pycache__", "backups") and not d.startswith(".")]
+        for f in files:
+            p = Path(top) / f
+            if not f.startswith(".") and f != "design.json" and p.suffix.lower() not in SHARE_SKIP:
+                pool[p.relative_to(root).as_posix()] = p
+    used = ["index.html"]
+    for rel in used:
+        if pool[rel].suffix.lower() not in SHARE_TEXT:
+            continue
+        text = unquote(read_text(pool[rel]))
+        for k in pool:
+            if k in used:
+                continue
+            folder, _, name = k.rpartition("/")
+            if re.search(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", text) or (
+                    folder and re.search(re.escape(folder) + r"/[\"'`$]", text)):
+                used.append(k)
+    return {k: pool[k] for k in used}
+
+
+def share_name(app):
+    m = re.search(r"<title[^>]*>(.*?)</title>", read_text(web_root(app) / "index.html"), re.S | re.I)
+    name = html.unescape(m.group(1)) if m and m.group(1).strip() else info(app)["title"]
+    name = name.translate(str.maketrans('\\/:*?"<>|', "＼／：＊？＂＜＞｜"))
+    return re.sub(r"[\s\x00-\x1f]+", " ", name).strip(" .")[:100] or app[0].split("/")[-1]
+
+
+def export(app):
+    name, files = share_name(app), share_files(web_root(app))
+    if len(files) == 1:
+        return name + ".html", files["index.html"].read_bytes(), "text/html; charset=utf-8"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for rel, p in files.items():
+            z.write(p, name + ".html" if rel == "index.html" else rel)
+    return name + ".zip", buf.getvalue(), "application/zip"
 
 
 def peek_key(path):
@@ -202,6 +377,28 @@ def newest(d):
         dirs[:] = [x for x in dirs if x not in (".git", "node_modules", "__pycache__")]
         for f in files:
             t = max(t, os.path.getmtime(os.path.join(top, f)))
+    return int(t * 1000)
+
+
+BUILD_DIRS = {"node_modules", "__pycache__", "local", "test-local", "work", "backups"}
+
+
+def updated(app):
+    path, extra = app[2], app[4]
+    if "media" in extra:
+        return int(extra["media"].stat().st_mtime * 1000)
+    built = {str(path / b) for b in extra.get("built", [])}
+    t, stack = 0, [str(path)]
+    while stack:
+        with os.scandir(stack.pop()) as entries:
+            for e in entries:
+                if e.name.startswith("."):
+                    continue
+                if e.is_dir(follow_symlinks=False):
+                    if e.name not in BUILD_DIRS:
+                        stack.append(e.path)
+                elif e.name != "design.json" and not e.name.lower().endswith(".md") and e.path not in built:
+                    t = max(t, e.stat().st_mtime)
     return int(t * 1000)
 
 
@@ -293,11 +490,11 @@ def info(app):
     if repo and (path / ".git" / "config").is_file():
         m = re.search(r'\[remote "origin"\][^\[]*?url\s*=\s*(\S+)', (path / ".git" / "config").read_text(encoding="utf-8", errors="replace"))
         remote = m.group(1) if m else ""
-    return {"id": app_id, "folder": name if app_id.startswith("vm/") else str(path), "title": title, "kind": kind,
+    return {"id": app_id, "folder": name if app_id.startswith("vm/") else str(extra.get("media", path)), "title": title, "kind": kind,
             "author": extra.get("author", "claude"), "subject": extra.get("subject"), "note": extra.get("note"),
-            "media": "media" in extra, "path": str(path),
+            "media": "media" in extra, "path": str(path), "updated": updated(app),
             "md": md.name if md else None, "url": extra.get("url", url), "git": repo,
-            "preview": (web_root(app) / "index.html").is_file(), "design": (path / "design.json").is_file(),
+            "preview": (web_root(app) / "index.html").is_file(), "export": can_export(app), "design": (path / "design.json").is_file(),
             "test": extra.get("test"), "test_hint": extra.get("test_hint"), "launch": "start" in extra,
             "remote": extra.get("repo") or (remote if remote.startswith("http") else "")}
 
@@ -402,6 +599,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         if u.path.startswith("/preview/"):
             return self.preview(unquote(u.path[len("/preview/"):]), u.query)
+        if u.path.startswith("/export/"):
+            app = find(unquote(u.path[len("/export/"):]))
+            if not app or not can_export(app):
+                return self.send(404, {"error": "這個 app 不能匯出"})
+            name, data, ctype = export(app)
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(name, safe='')}")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if u.path.startswith("/peek/"):
             return self.peek(unquote(u.path[len("/peek/"):]))
         if u.path.startswith("/media/"):
@@ -409,6 +619,13 @@ class Handler(BaseHTTPRequestHandler):
             if not app or "media" not in app[4] or not Path(app[4]["media"]).is_file():
                 return self.send(404, {"error": "找不到影片檔"})
             return self.media(Path(app[4]["media"]))
+        if u.path == "/api/recent":
+            return self.send(200, {"items": recent(float(q.get("days", 3)))})
+        if u.path.startswith("/thumb/"):
+            item = recent_cache.get(u.path[len("/thumb/"):])
+            if not item or not Path(item["path"]).is_file():
+                return self.send(404, {"error": "找不到檔案"})
+            return self.media(Path(item["path"]))
         if u.path == "/api/apps":
             meta, last = load_meta(), last_sessions()
             items = [dict(info(a), last=last.get(str(a[2]).lower()), **meta.get(a[0], {})) for a in scan()]
@@ -511,9 +728,30 @@ class Handler(BaseHTTPRequestHandler):
             meta["_options"] = opts
             save_meta(meta)
             return self.send(200, {"ok": True})
+        if self.path == "/api/add":
+            item = recent_cache.get(str(body.get("key", "")))
+            name = str(body.get("name", "")).strip()
+            if not item or not name:
+                return self.send(400, {"error": "找不到檔案或沒有名稱"})
+            f = Path(item["path"])
+            if item["temp"]:
+                dest = AIA / "images"
+                dest.mkdir(exist_ok=True)
+                target = dest / f.name
+                if not target.exists():
+                    shutil.copy2(f, target)
+                f = target
+            meta = load_meta()
+            added = meta.setdefault("_added", [])
+            if any(Path(d["media"]) == f for d in added):
+                return self.send(400, {"error": "已經加入過了"})
+            added.append({"id": f"added/{peek_key(f)}", "name": name, "media": str(f), "kind": item["type"],
+                          "author": item["author"], "subject": str(body.get("subject") or "") or None})
+            save_meta(meta)
+            return self.send(200, {"ok": True, "path": str(f)})
         if self.path == "/api/ignore":
             folder = str(body.get("folder", ""))
-            if not folder or (body.get("ignore") and not Path(folder).is_dir()):
+            if not folder or (body.get("ignore") and not Path(folder).exists()):
                 return self.send(400, {"error": "資料夾不存在"})
             meta = load_meta()
             ignored = [f for f in meta.get("_ignored", []) if f != folder]
@@ -567,7 +805,7 @@ if __name__ == "__main__":
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)
         sys.exit(0)
-    print(f"App 設計發展平台：{url}  (Ctrl+C 結束)")
+    print(f"數位創作設計發展平台：{url}  (Ctrl+C 結束)")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
     try:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>App 設計發展平台</title>
+<title>數位創作設計發展平台</title>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#22252b;--muted:#6b7079;--line:#e3e1da;--accent:#2f6fdb;--accent-soft:#e8f0fd;--ok:#1f8a4c;--warn:#b25b00;--bad:#c2372f}
 *{box-sizing:border-box}
@@ -74,6 +74,10 @@ main .notice{margin:0 0 12px}
 .edit-h{font-size:14px;margin:16px 0 6px}
 .chips.wide{max-width:none}
 .pickf{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.oldtag{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+dialog.wide{width:min(1100px,96vw)}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:contain;background:#fafafa}
+#newDays{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:7px}
 .optgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .optgrid label{display:flex;flex-direction:column;gap:4px}
 .optgrid textarea{min-height:180px}
@@ -81,7 +85,7 @@ main .notice{margin:0 0 12px}
 </head>
 <body>
 <header>
-  <h1>App 設計發展平台</h1>
+  <h1>數位創作設計發展平台</h1>
   <p>Claude、Antigravity、ChatGPT 做的 app 與影片的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
 </header>
 <div id="offline" class="notice" hidden>
@@ -99,6 +103,7 @@ main .notice{margin:0 0 12px}
   <select id="fLevel"><option value="">全部年段</option></select>
   <select id="fState"><option value="">全部狀態</option><option value="dirty">有改動（未 commit 或未 push）</option></select>
   <button id="reload">重新整理</button>
+  <button id="newBtn" class="primary">找新作品</button>
   <button id="optBtn">選項設定</button>
   <button id="batchBtn" class="primary" disabled>批次 commit / push（0）</button>
   <span class="count" id="count"></span>
@@ -149,6 +154,17 @@ main .notice{margin:0 0 12px}
     <pre class="log" id="batchLog" hidden></pre>
   </div>
 </dialog>
+<dialog id="newDlg" class="wide">
+  <div class="dlg-head"><h2>找新作品</h2>
+    <select id="newDays"><option value="1">最近 1 天</option><option value="3" selected>最近 3 天</option><option value="7">最近 7 天</option><option value="30">最近 30 天</option></select>
+    <label class="muted"><input type="checkbox" id="newOld"> 顯示舊版本</label>
+    <button id="newScan">重新搜尋</button><button onclick="newDlg.close()">關閉</button></div>
+  <div class="dlg-body">
+    <p class="muted">搜尋 Claude（C:\Claude）、Antigravity（C:\Antigravity、C:\AI Agents、Antigravity 對話暫存區）、ChatGPT（C:\ChatGPT、文件\Codex）最近新做、還沒加進平台的圖片與影片；已登錄 app 資料夾裡的素材、從瀏覽器下載的檔案、你上傳給 Antigravity 的圖都不列。內容相同的檔案只列一次。Antigravity 的圖以它最後一份預覽說明列出的為最新版，其餘算舊版本。新的 app 資料夾列在主畫面上方「尚未登錄的資料夾」。</p>
+    <div id="newSummary" class="muted"></div>
+    <ul class="newlist" id="recentList"></ul>
+  </div>
+</dialog>
 <dialog id="optDlg">
   <div class="dlg-head"><h2>選項設定</h2><button onclick="optDlg.close()">關閉</button></div>
   <div class="dlg-body">
@@ -170,7 +186,7 @@ main .notice{margin:0 0 12px}
 <div class="toast" id="toast"></div>
 
 <script>
-const DEFAULTS={kinds:["小模組","平台","影片","圖片"],subjects:["數學","英文","生活"],authors:["claude","antigravity","chatgpt"],
+const DEFAULTS={kinds:["平台","小模組","影片","圖片","文件"],subjects:["數學","英文","生活"],authors:["claude","antigravity","chatgpt"],
   topics:["算術","代數","幾何","函數與微積分","機率與統計","線性代數","單字","閱讀","口說","旅遊"],levels:["小學","國中","高中","大學"]};
 const OPT_NAMES={kinds:"型態",subjects:"科目",authors:"開發者",topics:"主題",levels:"年段"};
 let OPT={...DEFAULTS},TOPICS=OPT.topics,LEVELS=OPT.levels;
@@ -213,11 +229,33 @@ function renderNew(list,ign){
 }
 document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-reg]");
-  if(r){try{await navigator.clipboard.writeText(`把 \`${r.dataset.reg}\` 加進 App 設計發展平台（8792）`);toast("已複製請求訊息，在新對話貼上送出");}catch(err){}return;}
+  if(r){try{await navigator.clipboard.writeText(`把 \`${r.dataset.reg}\` 加進 數位創作設計發展平台（8792）`);toast("已複製請求訊息，在新對話貼上送出");}catch(err){}return;}
   const b=e.target.closest("[data-ign],[data-unign]");if(!b)return;
   const ignore="ign" in b.dataset,folder=ignore?b.dataset.ign:b.dataset.unign;
   if(ignore&&!confirm(`忽略「${folder}」？之後不再列為尚未登錄（可在「已忽略的資料夾」取消）。`))return;
-  try{await api("/api/ignore",{folder,ignore});toast(ignore?"已忽略":"已取消忽略");load();}catch(err){toast("失敗："+err.message);}
+  try{await api("/api/ignore",{folder,ignore});toast(ignore?"已忽略":"已取消忽略");if(ignore&&b.closest("#recentList"))b.closest("li").remove();load();}catch(err){toast("失敗："+err.message);}
+});
+async function scanRecent(){
+  $("recentList").innerHTML="";$("newSummary").textContent="搜尋中…";
+  try{const d=await api("/api/recent?days="+$("newDays").value);
+    const when=t=>new Date(t).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+    const showOld=$("newOld").checked,items=d.items.filter(f=>showOld||!f.old),nOld=d.items.filter(f=>f.old).length;
+    $("newSummary").textContent=(items.length?`找到 ${items.length} 個`:"這段期間沒有新作品")+(nOld&&!showOld?`（另有 ${nOld} 個舊版本已隱藏）`:"");
+    $("recentList").innerHTML=items.map(f=>{const src=`/thumb/${f.key}`;return `<li class="cand">
+      <a class="thumb" href="${src}" target="_blank" rel="noopener">${f.type==="影片"?`<video src="${src}" preload="metadata" muted></video>`:`<img src="${src}" loading="lazy" alt="">`}</a>
+      <div class="stack"><b>${esc(f.name)}${f.old?` <span class="oldtag">舊版本</span>`:""}</b><code>${esc(f.path)}</code>
+        <span class="muted">${esc(f.author)}　·　${esc(f.type)}　·　${when(f.mtime)}　·　${Math.round(f.size/1024)} KB</span>
+        ${f.temp?`<span class="dup">在 Antigravity 對話暫存區；加入時會先複製到 C:\\AI Agents\\images</span>`:""}
+        ${f.copies?`<span class="muted">另有 ${f.copies.length} 份相同的檔案：${esc(f.copies.join("、"))}</span>`:""}
+        <div class="row"><a class="btn" href="${src}" target="_blank" rel="noopener">開啟</a><button data-add="${f.key}" data-name="${esc(f.name.replace(/\.[^.]+$/,""))}">加入平台</button><button data-ign="${esc(f.path)}">忽略</button></div></div></li>`}).join("");
+  }catch(err){$("newSummary").textContent="搜尋失敗："+err.message;}
+}
+$("newBtn").onclick=()=>{$("newDlg").showModal();scanRecent();};
+$("newScan").onclick=scanRecent;$("newDays").onchange=scanRecent;$("newOld").onchange=scanRecent;
+$("recentList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-add]");if(!b)return;
+  const name=prompt("在平台上顯示的名稱：",b.dataset.name);if(!name)return;
+  try{await api("/api/add",{key:b.dataset.add,name});toast("已加入平台");b.closest("li").remove();load();}catch(err){toast("加入失敗："+err.message);}
 });
 $("optBtn").onclick=()=>{
   $("optGrid").innerHTML=Object.entries(OPT_NAMES).map(([k,n])=>`<label><b>${n}</b><textarea data-opt="${k}" rows="8">${esc(OPT[k].join("\n"))}</textarea></label>`).join("");
@@ -257,19 +295,20 @@ function render(){
   const order=x=>{const i=OPT.kinds.indexOf(x.kind);return i<0?99:i;};
   const list=apps.filter(a=>(!q||(a.title+a.folder).toLowerCase().includes(q))&&(!k||a.kind===k)&&(!sj||a.subject===sj)&&(!au||a.author===au)&&(!t||(a.topics||[]).includes(t))&&(!l||(a.levels||[]).includes(l))&&(!st||isDirty(a)));
   $("count").textContent=`${list.length} / ${apps.length} 個`;
-  list.sort((x,y)=>order(x)-order(y));
+  const minute=x=>Math.floor((x.updated||0)/60000);
+  list.sort((x,y)=>order(x)-order(y)||minute(y)-minute(x)||x.title.localeCompare(y.title,"zh-Hant"));
   let html="",last=null;
   for(const a of list){
     if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="10">${esc(a.kind||"（未設定型態）")}</td></tr>`;}
     const plat=a.id.startsWith("platform/"),none=t=>plat?`<span class="nolink">${t}（無）</span>`:"";
     const test=a.media?`/media/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.launch?`/launch/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.test||(a.preview?`/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/`:"");
-    const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>${a.media?"播放影片":"測試網站"}</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo"),`<a href="/design.html?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener"${a.design?"":` style="opacity:.6" title="還沒有設計理念"`}>後台</a>`].join("");
+    const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>${a.media?(a.kind==="影片"?"播放影片":"開啟"):"測試網站"}</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo"),`<a href="/design.html?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener"${a.design?"":` style="opacity:.6" title="還沒有設計理念"`}>後台</a>`].join("");
     html+=`<tr>
       <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small>${a.note?`<small>${esc(a.note)}</small>`:""}<div>${links}</div></td>
       <td>${esc(a.author||"—")}</td>
       <td>${esc(a.kind||"—")}</td>
       <td>${a.md?`<div class="stack"><button data-act="md" data-id="${esc(a.id)}">檢視 ${esc(a.md)}</button><a class="btn" href="${esc(vscodeLink(a.path+"\\"+a.md))}">VS Code</a></div>`:`<span class="muted">沒有 .md</span>`}</td>
-      <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開新對話</a>${a.last?`<a class="btn" href="claude://claude.ai/epitaxy/${encodeURIComponent(a.last.id)}" title="${esc(a.last.title)}">繼續上次對話</a><small class="muted last">${esc(a.last.title)}<br>${new Date(a.last.at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small>`:""}<button data-act="cmd" data-id="${esc(a.id)}">複製指令</button>${a.author==="antigravity"?`<button data-act="agy" data-id="${esc(a.id)}">用 Antigravity 開啟</button>`:""}</div></td>
+      <td><div class="stack"><a class="btn" href="${esc(claudeLink(a))}">在 Claude 開新對話</a>${a.last?`<a class="btn" href="claude://claude.ai/epitaxy/${encodeURIComponent(a.last.id)}" title="${esc(a.last.title)}">繼續上次對話</a><small class="muted last">${esc(a.last.title)}<br>${new Date(a.last.at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small>`:""}<button data-act="cmd" data-id="${esc(a.id)}">複製指令</button>${a.export?`<a class="btn" href="/export/${a.id.split("/").map(encodeURIComponent).join("/")}" download title="下載本機最新版，檔名是 app 畫面上的名稱。單一檔案的 app 下載 .html；另有圖片等附檔的下載 .zip">分享原始碼</a>`:""}${a.author==="antigravity"?`<button data-act="agy" data-id="${esc(a.id)}">用 Antigravity 開啟</button>`:""}</div></td>
       <td>${esc(a.subject||"—")}</td>
       <td>${tags(a.topics)}</td>
       <td>${tags(a.levels)}</td>

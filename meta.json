@@ -1,8 +1,57 @@
 {
+  "_added": [
+    {
+      "author": "antigravity",
+      "id": "added/b645c2302f",
+      "kind": "影片",
+      "media": "C:\\AI Agents\\vocabulary\\從極中比到神聖比到黃金比.mp4",
+      "name": "從極中比到神聖比到黃金比",
+      "subject": null
+    },
+    {
+      "author": "antigravity",
+      "id": "added/c448fd862d",
+      "kind": "圖片",
+      "media": "C:\\AI Agents\\vocabulary\\poirot_8head.jpg",
+      "name": "poirot_8head",
+      "subject": null
+    },
+    {
+      "author": "antigravity",
+      "id": "added/9a02bf218f",
+      "kind": "圖片",
+      "media": "C:\\AI Agents\\vocabulary\\frodo_6head.jpg",
+      "name": "frodo_6head",
+      "subject": null
+    },
+    {
+      "author": "claude",
+      "id": "added/a5f25a7ee3",
+      "kind": "文件",
+      "media": "C:\\Claude\\View Maker\\intuition-check\\print\\christmas-one-page.pdf",
+      "name": "聖誕版棋盤錯覺＋鏤空模板（A4 一頁）",
+      "subject": "數學"
+    }
+  ],
+  "_ignored": [
+    "C:\\AI Agents\\vocabulary\\golden_ratio_video\\assets\\images\\apollo_belvedere.jpg",
+    "C:\\AI Agents\\vocabulary\\golden_ratio_video\\assets\\images\\euclid_portrait.jpg",
+    "C:\\AI Agents\\vocabulary\\golden_ratio_video\\assets\\images\\golden_ratio_sun.jpg",
+    "C:\\AI Agents\\vocabulary\\golden_ratio_video\\assets\\images\\golden_rule_bible.jpg",
+    "C:\\AI Agents\\vocabulary\\golden_ratio_video\\assets\\images\\martin_ohm_portrait.jpg",
+    "C:\\AI Agents\\vocabulary\\golden_ratio_video\\assets\\images\\pacioli_portrait.jpg",
+    "C:\\AI Agents\\vocabulary\\golden_ratio_video\\assets\\images\\zeising_portrait.jpg"
+  ],
   "ag/escalator": {
     "levels": [
       "國中",
       "高中"
     ]
+  },
+  "vm/app-studio": {
+    "kind": "平台",
+    "levels": [],
+    "subject": "生活",
+    "topics": []
   }
 }

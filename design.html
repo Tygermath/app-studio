@@ -49,7 +49,7 @@ button.del{color:var(--bad)}
   </section>
   <section>
     <h2>概念與技能</h2>
-    <p class="muted">目標連結到的概念與技能；每一個都可以用多種表徵或管道取用（動畫、圖像、口訣、故事、範例、練習……），欄位對應 Math Meditation 技能庫。</p>
+    <p class="muted">目標連結到的概念與技能；每一個都可以用多種表徵或管道取用（動畫、圖像、口訣、故事、範例、練習……），欄位對應 View Maker 平台技能庫。</p>
     <div id="concepts"></div>
     <button id="addC">＋ 新增概念或技能</button>
   </section>
@@ -80,7 +80,7 @@ function render(){
       <div class="grid3">
         <div><label class="f">名稱</label><input data-c="name" value="${esc(c.name)}"></div>
         <div><label class="f">類型</label><select data-c="kind">${opts(KINDS, c.kind)}</select></div>
-        <div><label class="f">Math Meditation 技能 id</label><input data-c="mm" value="${esc(c.mm)}" placeholder="例 1B-8.1-1"></div>
+        <div><label class="f">View Maker 技能 id</label><input data-c="mm" value="${esc(c.mm)}" placeholder="例 1B-8.1-1"></div>
         <button class="del" data-delc="${i}">刪除</button>
       </div>
       <label class="f">和目標的關係</label><textarea data-c="note">${esc(c.note)}</textarea>
