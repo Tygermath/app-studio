@@ -1,4 +1,4 @@
-# 數位創作設計發展平台（app-studio）
+# 數位創作管理平台（app-studio）
 
 小模組 app（`C:\Claude\View Maker` 資料夾）與三大平台（Fluency Builder、Lens Maker、Way Finder）的資料庫：檢視各 app 的 `CLAUDE.md`、在 Claude Desktop 該資料夾開新對話、標記主題與年段、在本機測試網站試用各 app，累積修改後再單一或批次 commit 並 push 到 GitHub。
 

@@ -86,8 +86,9 @@ PLATFORMS = [
         "test": "http://127.0.0.1:8770/", "start": (8770, [["make_local.py"], ["serve_local.py"]]),
         "url": "https://tygermath.github.io/imitate-and-practice-reader/",
         "repo": "https://github.com/Tygermath/fluency-builder"}),
-    ("platform/assessment", "Assessment 測驗與補測", Path(r"C:\Claude\Assessment"), {
-        "test": "http://127.0.0.1:8790/", "start": (8790, [["make_local.py"], ["serve_local.py"]]), "url": ""}),
+    ("platform/assessment", "Assessment", Path(r"C:\Claude\Assessment"), {
+        "test": "http://127.0.0.1:8790/", "start": (8790, [["make_local.py"], ["serve_local.py"]]),
+        "url": "https://tygermath.github.io/assessment-reader/"}),
     ("platform/math-meditation", "Lens Maker", Path(r"C:\Claude\math meditation\app"), {
         "test": "http://127.0.0.1:8771/admin/admin.html", "start": (8771, [["admin/build.py"], ["admin/serve.py"]]),
         "built": ["index.html", "admin/admin.html"],
@@ -805,7 +806,7 @@ if __name__ == "__main__":
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)
         sys.exit(0)
-    print(f"數位創作設計發展平台：{url}  (Ctrl+C 結束)")
+    print(f"數位創作管理平台：{url}  (Ctrl+C 結束)")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
     try:

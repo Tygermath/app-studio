@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>數位創作設計發展平台</title>
+<title>數位創作管理平台</title>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#22252b;--muted:#6b7079;--line:#e3e1da;--accent:#2f6fdb;--accent-soft:#e8f0fd;--ok:#1f8a4c;--warn:#b25b00;--bad:#c2372f}
 *{box-sizing:border-box}
@@ -85,7 +85,7 @@ dialog.wide{width:min(1100px,96vw)}
 </head>
 <body>
 <header>
-  <h1>數位創作設計發展平台</h1>
+  <h1>數位創作管理平台</h1>
   <p>Claude、Antigravity、ChatGPT 做的 app 與影片的資料庫：檢視 .md、在 Claude 開對話、標記主題與年段、在本機測試網站試用，累積修改後再批次 commit 並 push。</p>
 </header>
 <div id="offline" class="notice" hidden>
@@ -229,7 +229,7 @@ function renderNew(list,ign){
 }
 document.addEventListener("click",async e=>{
   const r=e.target.closest("[data-reg]");
-  if(r){try{await navigator.clipboard.writeText(`把 \`${r.dataset.reg}\` 加進 數位創作設計發展平台（8792）`);toast("已複製請求訊息，在新對話貼上送出");}catch(err){}return;}
+  if(r){try{await navigator.clipboard.writeText(`把 \`${r.dataset.reg}\` 加進 數位創作管理平台（8792）`);toast("已複製請求訊息，在新對話貼上送出");}catch(err){}return;}
   const b=e.target.closest("[data-ign],[data-unign]");if(!b)return;
   const ignore="ign" in b.dataset,folder=ignore?b.dataset.ign:b.dataset.unign;
   if(ignore&&!confirm(`忽略「${folder}」？之後不再列為尚未登錄（可在「已忽略的資料夾」取消）。`))return;
