@@ -3,20 +3,20 @@
   "strategy": "老師自己管理所有 app 與平台的後台工作台：一處看到每個 app 的說明、測試網站、公開網站與 repo，在本機測試後再批次發布，並記錄每個 app 的設計理念與演化。不是課堂 app。",
   "concepts": [
     {
-      "name": "前台／後台分離",
+      "name": "前台與設計紀錄分離",
       "kind": "strategy",
       "mm": "",
-      "note": "前台是給學生的唯讀網頁，後台只在本機編輯並記錄設計理念與演化。",
+      "note": "前台是給學生的唯讀網頁，設計紀錄只在本機編輯，記錄設計理念與演化。",
       "reps": [
         {
           "type": "app",
-          "text": "每列的〔後台〕連結開 design.html，存檔寫進該 app 的 design.json",
+          "text": "每列的〔設計紀錄〕連結開 design.html，存檔寫進該 app 的 design.json",
           "where": "design.html；server.py /api/design"
         },
         {
           "type": "other",
           "text": "design.json 欄位：意圖、目標、結論、概念、演化",
-          "where": "C:\\Claude\\CLAUDE.md「前台與後台」"
+          "where": "C:\\Claude\\CLAUDE.md「前台、後台與設計紀錄」"
         }
       ]
     },
@@ -66,6 +66,11 @@
     }
   ],
   "evolution": [
+    {
+      "date": "2026-12-26",
+      "who": "老師",
+      "text": "記錄設計理念的地方由「後台」改名為「設計紀錄」（Design Notes），因為一般所說的後台是管理用的頁面，容易混淆。"
+    },
     {
       "date": "2026-12-25",
       "who": "老師",

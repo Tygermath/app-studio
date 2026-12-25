@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>後台：設計理念</title>
+<title>設計紀錄</title>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#22252b;--muted:#6b7079;--line:#e3e1da;--accent:#2f6fdb;--soft:#e8f0fd;--bad:#c2372f;--ok:#1f8a4c}
 *{box-sizing:border-box}
@@ -36,7 +36,7 @@ button.del{color:var(--bad)}
 </head>
 <body>
 <header>
-  <h1 id="ttl">後台：設計理念<small id="path"></small></h1>
+  <h1 id="ttl">設計紀錄<small id="path"></small></h1>
   <span class="dirty" id="dirty">有修改尚未儲存</span><span class="saved" id="saved"></span>
   <button class="primary" id="save">儲存</button>
 </header>
@@ -129,8 +129,8 @@ window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); 
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
 fetch("/api/design?id=" + encodeURIComponent(id)).then(r => r.json()).then(j => {
   if (j.error) { document.body.innerHTML = "<p style='padding:24px'>" + esc(j.error) + "</p>"; return; }
-  document.title = "後台：" + j.title;
-  $("ttl").firstChild.textContent = "後台：" + j.title + " 的設計理念";
+  document.title = "設計紀錄：" + j.title;
+  $("ttl").firstChild.textContent = "設計紀錄：" + j.title;
   $("path").textContent = j.path;
   D = Object.assign(blank(), j.design || {});
   render();

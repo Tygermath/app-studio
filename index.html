@@ -302,7 +302,7 @@ function render(){
     if(a.kind!==last){last=a.kind;html+=`<tr class="group"><td colspan="10">${esc(a.kind||"（未設定型態）")}</td></tr>`;}
     const plat=a.id.startsWith("platform/"),none=t=>plat?`<span class="nolink">${t}（無）</span>`:"";
     const test=a.media?`/media/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.launch?`/launch/${a.id.split("/").map(encodeURIComponent).join("/")}`:a.test||(a.preview?`/preview/${a.id.split("/").map(encodeURIComponent).join("/")}/`:"");
-    const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>${a.media?(a.kind==="影片"?"播放影片":"開啟"):"測試網站"}</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo"),`<a href="/design.html?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener"${a.design?"":` style="opacity:.6" title="還沒有設計理念"`}>後台</a>`].join("");
+    const links=[test?`<a href="${esc(test)}" target="_blank" rel="noopener"${a.test_hint?` title="${esc(a.test_hint)}"`:""}>${a.media?(a.kind==="影片"?"播放影片":"開啟"):"測試網站"}</a>`:none("測試網站"),a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">公開網站</a>`:none("公開網站"),a.remote?`<a href="${esc(a.remote.replace(/\.git$/,""))}" target="_blank" rel="noopener">repo</a>`:none("repo"),`<a href="/design.html?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener"${a.design?"":` style="opacity:.6" title="還沒有設計紀錄"`}>設計紀錄</a>`].join("");
     html+=`<tr>
       <td class="name"><b>${esc(a.title)}</b><small>${esc(a.folder)}</small>${a.note?`<small>${esc(a.note)}</small>`:""}<div>${links}</div></td>
       <td>${esc(a.author||"—")}</td>

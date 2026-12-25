@@ -29,7 +29,7 @@
 - 2026-12-15 起五個平台都是 git repo（老師決定全部用 GitHub 管理）：Fluency Builder → `Tygermath/fluency-builder`（私人，只收原始碼；公開網站是另一個 repo `imitate-and-practice-reader`）、Assessment → `Tygermath/assessment`（私人）、Way Finder → `Tygermath/way-finder`（私人；公開網站是 `reader/` 裡的公開 repo `way-finder-reader`）、知識庫搜尋 → `Tygermath/knowledge-search`（私人）、Lens Maker（原 Math Meditation） → `mathmeditation`（公開）。所以平台也能用 commit/push 與批次。
 
 - 〔分享原始碼〕（2026-12-23 老師要求）：每列「連結」欄最下面的按鈕，`GET /export/<id>` 下載本機最新版（含還沒 commit 的修改）。檔名取該 app `index.html` 的 `<title>`（分頁與畫面上的名稱，不是 `index`），沒有 `<title>` 才用平台登錄的名稱；Windows 不能用的字元換成全形（`share_name`）。單一檔案的 app 下載 `<名稱>.html`；需要附檔的下載 `<名稱>.zip`，裡面的 `index.html` 改名為 `<名稱>.html`，其他檔案路徑不變。附檔由 `share_files` 從 `index.html` 開始逐層找：檔名（或 `資料夾/` 後接引號、`$`）出現在已收錄的文字檔裡才收，所以沒用到的學習單、書籍 PDF 不會被帶出去；`.md`、`.py`、`design.json`、隱藏檔等一律不收。平台類（可能含學生資料、要靠本機伺服器）、app-studio、影音檔、沒有 `index.html` 的不顯示按鈕（`can_export`）。限制：`ag/natural-response`（ES module）、`vm/pelvis-3d`（用 fetch 載入 STL）、`gpt/quiz2b-practice`（`/_next/` 絕對路徑）解壓後不能直接雙擊開啟，要用網頁伺服器，分享時給公開網站較方便。
-- 後台（2026-12-20）：每列連結最後的〔後台〕開 `design.html?id=<id>`（app 還沒有 `design.json` 時連結半透明）。`GET /api/design?id=` 讀、`POST /api/design {id, design}` 寫該 app 資料夾的 `design.json`（欄位見 `C:\Claude\CLAUDE.md`「前台與後台」）。頁面有「有修改尚未儲存」紅色提示、Ctrl+S 存檔、離開前提醒。
+- 設計紀錄（2026-12-20，原名「後台」，2026-12-26 老師改名）：每列連結最後的〔設計紀錄〕開 `design.html?id=<id>`（app 還沒有 `design.json` 時連結半透明）。`GET /api/design?id=` 讀、`POST /api/design {id, design}` 寫該 app 資料夾的 `design.json`（欄位見 `C:\Claude\CLAUDE.md`「前台、後台與設計紀錄」）。頁面有「有修改尚未儲存」紅色提示、Ctrl+S 存檔、離開前提醒。
 
 ## 維護
 - 每完成一件事，把新慣例、決定與待辦寫進本檔，刪掉已完成的待辦。
