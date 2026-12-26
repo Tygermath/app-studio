@@ -84,18 +84,18 @@ APPS = [
 PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
         "test": "http://127.0.0.1:8770/", "start": (8770, [["make_local.py"], ["serve_local.py"]]),
-        "url": "https://tygermath.github.io/imitate-and-practice-reader/",
+        "url": "https://fluency.tygerland.com/",
         "repo": "https://github.com/Tygermath/fluency-builder"}),
     ("platform/assessment", "Assessment", Path(r"C:\Claude\Assessment"), {
         "test": "http://127.0.0.1:8790/", "start": (8790, [["make_local.py"], ["serve_local.py"]]),
-        "url": "https://tygermath.github.io/assessment-reader/"}),
+        "url": "https://assessment.tygerland.com/"}),
     ("platform/math-meditation", "Lens Maker", Path(r"C:\Claude\math meditation\app"), {
         "test": "http://127.0.0.1:8771/admin/admin.html", "start": (8771, [["admin/build.py"], ["admin/serve.py"]]),
         "built": ["index.html", "admin/admin.html"],
-        "url": "https://tygermath.github.io/mathmeditation/"}),
+        "url": "https://lens.tygerland.com/"}),
     ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker"), {
         "test": "http://127.0.0.1:8788/", "start": (8788, [["make_local.py"], ["serve_local.py"]]),
-        "url": "https://tygermath.github.io/way-finder-reader/"}),
+        "url": "https://wayfinder.tygerland.com/"}),
     ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management"), {
         "test": "http://127.0.0.1:8765/", "start": (8765, [["server.py", "--no-browser"]])}),
     ("platform/evaluation", "Evaluation 學期成績", Path(r"C:\Claude\evaluation"), {
