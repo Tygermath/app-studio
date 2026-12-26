@@ -40,7 +40,7 @@ APPS = [
         "author": "antigravity", "subject": "英文"}),
     ("ag/natural-response", "Natural Response 情境回應", AG / "natural response", "小模組", {
         "author": "antigravity", "subject": "英文", "web": "public",
-        "url": "https://tygermath.github.io/natural-response/", "repo": "https://github.com/Tygermath/natural-response"}),
+        "url": "https://tygerland.com/natural-response/", "repo": "https://github.com/Tygermath/natural-response"}),
     ("ag/movie-21", "21（電影）單字卡與理解測驗", AG / "publish" / "21", "小模組", {"author": "antigravity", "subject": "英文"}),
     ("ag/la-la-land", "La La Land 單字卡與理解測驗", AG / "publish" / "La La Land", "小模組", {
         "author": "antigravity", "subject": "英文"}),
@@ -49,7 +49,7 @@ APPS = [
         "test": "http://127.0.0.1:8765/", "test_hint": "先執行 start_translator.bat（server.py，port 8765）"}),
     ("ag/beitou-day-trip", "北投文化綠意一日遊", AG / "travel", "小模組", {
         "author": "antigravity", "subject": "生活",
-        "url": "https://tygermath.github.io/beitou-day-trip/", "repo": "https://github.com/Tygermath/beitou-day-trip"}),
+        "url": "https://tygerland.com/beitou-day-trip/", "repo": "https://github.com/Tygermath/beitou-day-trip"}),
     ("gpt/language-parent", "Language Parent 英文情境教練", Path(r"C:\ChatGPT\dialogue\language-parent"), "小模組", {
         "author": "chatgpt", "subject": "英文", "web": "public",
         "url": "https://language-parent-practice-1024.brucemath.chatgpt.site/",
@@ -84,18 +84,18 @@ APPS = [
 PLATFORMS = [
     ("platform/fluency-builder", "Fluency Builder", Path(r"C:\Claude\Fluency Builder"), {
         "test": "http://127.0.0.1:8770/", "start": (8770, [["make_local.py"], ["serve_local.py"]]),
-        "url": "https://fluency.tygerland.com/",
+        "url": "https://tygerland.com/fluency/",
         "repo": "https://github.com/Tygermath/fluency-builder"}),
     ("platform/assessment", "Assessment", Path(r"C:\Claude\Assessment"), {
         "test": "http://127.0.0.1:8790/", "start": (8790, [["make_local.py"], ["serve_local.py"]]),
-        "url": "https://assessment.tygerland.com/"}),
+        "url": "https://tygerland.com/assessment/"}),
     ("platform/math-meditation", "Lens Maker", Path(r"C:\Claude\math meditation\app"), {
         "test": "http://127.0.0.1:8771/admin/admin.html", "start": (8771, [["admin/build.py"], ["admin/serve.py"]]),
         "built": ["index.html", "admin/admin.html"],
-        "url": "https://lens.tygerland.com/"}),
+        "url": "https://tygerland.com/lens/"}),
     ("platform/way-finder", "Way Finder 問題射手", Path(r"C:\Claude\problem solving\polya-worker"), {
         "test": "http://127.0.0.1:8788/", "start": (8788, [["make_local.py"], ["serve_local.py"]]),
-        "url": "https://wayfinder.tygerland.com/"}),
+        "url": "https://tygerland.com/wayfinder/"}),
     ("platform/knowledge-search", "知識庫搜尋", Path(r"C:\Claude\knowledge management"), {
         "test": "http://127.0.0.1:8765/", "start": (8765, [["server.py", "--no-browser"]])}),
     ("platform/evaluation", "Evaluation 學期成績", Path(r"C:\Claude\evaluation"), {
